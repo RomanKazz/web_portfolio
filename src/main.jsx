@@ -73,6 +73,11 @@ function App() {
                     Мои проекты <ArrowUpRight size={18} />
                   </a>
                 </Button>
+                {(import.meta.env.VITE_MAGIC_URL || window.location.hostname !== "romankazz.github.io") && (
+                  <a className="text-link" href={import.meta.env.VITE_MAGIC_URL || "/magic"}>
+                    Magic <ArrowUpRight size={14} />
+                  </a>
+                )}
                 <a
                   href="https://github.com/RomanKazz"
                   target="_blank"

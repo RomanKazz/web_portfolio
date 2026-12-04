@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic · Роман Казачков</title>
+  <style>
+    :root { color-scheme: light; --bg:#fff4dd; --fg:#26201a; --accent:#ff7043; }
+    :root[data-theme="dark"] { color-scheme:dark; --bg:#26221f; --fg:#f5ead6; --accent:#ff885e; }
+    body { margin:0 auto; padding:32px 20px; max-width:1020px; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,sans-serif; }
+    main { margin:14vh auto; max-width:560px; }
+    h1 { margin:0; font-size:clamp(36px,7vw,64px); letter-spacing:-.05em; }
+    h1 span { color:var(--accent); }
+    a { color:inherit; }
+    .action { display:inline-block; padding:10px 20px; background:var(--accent); border:2px solid #26201a; border-radius:12px; box-shadow:3px 3px #171411; color:#26201a; text-decoration:none; font:700 15px/1.5 system-ui; cursor:pointer; }
+  </style>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('portfolio-paper-theme'); } catch {}</script>
+</head>
+<body>
+  <a href="/">← В портфолио</a>
+  <main>
+    <h1>Magic<span>.</span></h1>
+    {% if message %}<p role="status">{{ message }}</p>{% endif %}
+    {% if user %}
+      <p>Привет, {{ user.name }}! Вы вошли через Яндекс.</p>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="token" value="{{ session.logout_token }}">
+        <button class="action">Выйти</button>
+      </form>
+    {% elif configured %}
+      <p>Войдите через Яндекс, чтобы открыть страницу.</p>
+      <a class="action" href="{{ url_for('login') }}">Войти с Яндекс ID</a>
+    {% elif not message %}
+      <p>Вход через Яндекс пока не настроен.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

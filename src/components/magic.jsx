@@ -8,6 +8,15 @@ const hostedUrl = import.meta.env.VITE_MAGIC_URL;
 const mirror = hostedUrl && new URL(hostedUrl, location.href).origin !== location.origin;
 const loginUrl = mirror ? new URL("/auth/yandex", hostedUrl).href : "/auth/yandex";
 
+// Flask includes the current session with the page. Vite development uses its proxy.
+const initialSession = JSON.parse(document.getElementById("magic-session")?.textContent || "null");
+async function readSession(signal) {
+  if (initialSession) return initialSession;
+  const response = await fetch("/auth/session", { signal, cache: "no-store" });
+  if (!response.ok) throw Error("Session unavailable");
+  return response.json();
+}
+
 function Dialog({ children, close }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -36,8 +45,8 @@ export function Magic() {
     const url = new URL(location.href);
     if (!url.searchParams.has("magic") || mirror) return;
     const controller = new AbortController();
-    fetch("/auth/session", { signal: controller.signal, cache: "no-store" })
-      .then(r => r.json()).then(data => {
+    readSession(controller.signal).then(data => {
+        if (controller.signal.aborted) return;
         setSession(data);
         setNotice(data.message || (data.authenticated ? "Вход выполнен. Нажми Magic, чтобы начать спуск." : ""));
         setDialog(!data.authenticated || Boolean(data.message));
@@ -55,10 +64,10 @@ export function Magic() {
     setPending(true);
     setNotice("");
     try {
-      const info = await fetch("/auth/session", { cache: "no-store" });
-      const auth = await info.json();
+      const auth = await readSession();
       setSession(auth);
       if (!auth.authenticated) { setDialog(true); return; }
+      if (auth.course) { setCourse(auth.course); return; }
       const response = await fetch("/magic/level", { cache: "no-store" });
       if (response.status === 401) {
         setSession({ configured: auth.configured });

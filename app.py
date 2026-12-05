@@ -1,3 +1,4 @@
+import json
 import os
 import secrets
 from pathlib import Path
@@ -5,6 +6,7 @@ from urllib.parse import urlencode
 
 import requests
 from flask import Flask, redirect, request, send_from_directory, session
+from jinja2.utils import htmlsafe_json_dumps
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
@@ -25,7 +27,7 @@ def magic_prompt(message):
 
 @app.after_request
 def private_pages(response):
-    if request.path.startswith(("/magic", "/auth/")):
+    if request.path in ("/", "/index.html") or request.path.startswith(("/magic", "/auth/")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
     return response
@@ -99,6 +101,16 @@ def logout():
 
 
 @app.get("/")
+@app.get("/index.html")
+def home():
+    info = auth_session()
+    if info["authenticated"]:
+        info["course"] = json.loads((ROOT / "templates/descent.json").read_text())
+    state = f'<script type="application/json" id="magic-session">{htmlsafe_json_dumps(info)}</script>'
+    html = (ROOT / "dist/index.html").read_text()
+    return html.replace("</head>", state + "</head>", 1)
+
+
 @app.get("/<path:asset>")
-def portfolio(asset="index.html"):
+def portfolio(asset):
     return send_from_directory(ROOT / "dist", asset)

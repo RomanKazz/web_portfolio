@@ -21,7 +21,9 @@
 <body>
   {% if user %}
     {% include "escape.html" %}
-    <script type="module" src="/escape/game.js"></script>
+    <script type="module">
+      {% include "escape-game.js" %}
+    </script>
   {% else %}
     <a href="/">← В портфолио</a>
     <main>

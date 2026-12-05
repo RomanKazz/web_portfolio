@@ -10,6 +10,7 @@
   <h1>Побег из портфолио<span>.</span></h1>
   <p class="intro">Ты играешь за оранжевую точку. Прыгай по странице и доберись до выхода.</p>
   {% if message %}<p role="status">{{ message }}</p>{% endif %}
+  <noscript><p>Для управления точкой включи JavaScript в браузере.</p></noscript>
   <div class="console">
     <div class="toolbar">
       <span class="location"><i></i><span id="chapter">Обо мне</span></span>
@@ -18,22 +19,22 @@
     </div>
     <div id="arena" tabindex="0" role="region" aria-label="Игровое поле" aria-describedby="controls">
       <div id="view"><div id="world" aria-hidden="true">
-        <b class="tile word" data-x="34" data-y="221" data-save="Обо мне">Роман</b>
-        <b class="tile word" data-x="34" data-y="285">Казачков</b>
-        <span class="tile button" data-x="294" data-y="240">Мои проекты ↗</span>
-        <img class="tile photo portrait" data-x="508" data-y="173" src="/portrait.jpg" alt="">
-        <b class="tile word" data-x="730" data-y="223" data-save="Проекты">Fortbonk</b>
-        <img class="tile photo preview" data-x="997" data-y="159" src="/fortbonk.png" alt="">
-        <span class="tile tag" data-x="1258" data-y="218">C++20</span>
-        <span class="tile tag" data-x="1390" data-y="171">raylib</span>
-        <b class="tile word" data-x="1540" data-y="223" data-save="nullwise">nullwise</b>
-        <img class="tile photo cover" data-x="1766" data-y="171" src="/nullwise-cubes.png" alt="">
-        <img class="tile photo cover" data-x="1914" data-y="122" src="/nullwise-galton.png" alt="">
-        <img class="tile photo cover" data-x="2062" data-y="174" src="/nullwise-knight.png" alt="">
-        <img class="tile photo gym" data-x="2250" data-y="211" data-save="Вне кода" src="/powerlifting.png" alt="">
-        <b class="tile word weight" data-x="2445" data-y="151">490 кг</b>
-        <span class="tile button exit" data-x="2674" data-y="206" data-exit>Выход ↗</span>
-        <div id="dot"><i></i></div>
+        <b class="tile word" style="left: 34px; top: 221px" data-save="Обо мне">Роман</b>
+        <b class="tile word" style="left: 34px; top: 285px">Казачков</b>
+        <span class="tile button" style="left: 294px; top: 240px">Мои проекты ↗</span>
+        <img class="tile photo portrait" style="left: 508px; top: 173px" src="/portrait.jpg" alt="">
+        <b class="tile word" style="left: 730px; top: 223px" data-save="Проекты">Fortbonk</b>
+        <img class="tile photo preview" style="left: 997px; top: 159px" src="/fortbonk.png" alt="">
+        <span class="tile tag" style="left: 1258px; top: 218px">C++20</span>
+        <span class="tile tag" style="left: 1390px; top: 171px">raylib</span>
+        <b class="tile word" style="left: 1540px; top: 223px" data-save="nullwise">nullwise</b>
+        <img class="tile photo cover" style="left: 1766px; top: 171px" src="/nullwise-cubes.png" alt="">
+        <img class="tile photo cover" style="left: 1914px; top: 122px" src="/nullwise-galton.png" alt="">
+        <img class="tile photo cover" style="left: 2062px; top: 174px" src="/nullwise-knight.png" alt="">
+        <img class="tile photo gym" style="left: 2250px; top: 211px" data-save="Вне кода" src="/powerlifting.png" alt="">
+        <b class="tile word weight" style="left: 2445px; top: 151px">490 кг</b>
+        <span class="tile button exit" style="left: 2674px; top: 206px" data-exit>Выход ↗</span>
+        <div id="dot" style="transform: translate(48px, 197px)"><i></i></div>
       </div></div>
       <div id="result" hidden>
         <div class="result-card">

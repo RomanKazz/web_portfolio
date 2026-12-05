@@ -6,9 +6,7 @@ const progress = byId("progress");
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const tiles = [...world.querySelectorAll(".tile")].map(el => {
-  const x = Number(el.dataset.x), y = Number(el.dataset.y);
-  el.style.left = x + "px";
-  el.style.top = y + "px";
+  const x = el.offsetLeft, y = el.offsetTop;
   return { el, x, y, w: el.offsetWidth, h: el.offsetHeight, sink: 0, speed: 0 };
 });
 const size = 24, step = 1 / 120;
@@ -21,9 +19,11 @@ let won, elapsed, started, bestX, deaths, dust = [];
 // Align the landing edge with the ink of each word, including its font's ascender space.
 const metrics = document.createElement("canvas").getContext("2d");
 for (const tile of tiles.filter(t => t.el.classList.contains("word"))) {
+  if (!metrics) break;
   const style = getComputedStyle(tile.el);
   metrics.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
   const ascent = metrics.measureText(tile.el.textContent).actualBoundingBoxAscent;
+  if (!Number.isFinite(ascent)) continue;
   const baseline = document.createElement("span");
   baseline.style.display = "inline-block";
   tile.el.append(baseline);

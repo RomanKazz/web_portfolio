@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import requests
-from flask import Flask, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, redirect, request, send_from_directory, session
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
@@ -18,9 +18,9 @@ client_id = os.getenv("YANDEX_CLIENT_ID")
 client_secret = os.getenv("YANDEX_CLIENT_SECRET")
 
 
-def magic_page(message=None, status=200):
-    return render_template("magic.html", user=session.get("user"), message=message,
-                           configured=bool(client_id and client_secret)), status
+def magic_prompt(message):
+    session["magic_message"] = message
+    return redirect("/?magic=login")
 
 
 @app.after_request
@@ -33,13 +33,30 @@ def private_pages(response):
 
 @app.get("/magic")
 def magic():
-    return magic_page()
+    return redirect("/?magic=open")
+
+
+@app.get("/magic/level")
+def level():
+    if not session.get("user"):
+        return {"error": "login_required"}, 401
+    return send_from_directory(ROOT / "templates", "descent.json")
+
+
+@app.get("/auth/session")
+def auth_session():
+    return {
+        "authenticated": bool(session.get("user")),
+        "configured": bool(client_id and client_secret),
+        "message": session.pop("magic_message", None),
+        "logoutToken": session.get("logout_token"),
+    }
 
 
 @app.get("/auth/yandex")
 def login():
     if not client_id or not client_secret:
-        return magic_page("Для входа ещё нужно настроить Яндекс ID.", 503)
+        return magic_prompt("Для входа ещё нужно настроить Яндекс ID.")
     state = secrets.token_urlsafe(32)
     session["state"] = state
     params = dict(client_id=client_id, redirect_uri=callback, response_type="code",
@@ -51,9 +68,9 @@ def login():
 def finish_login():
     expected = session.pop("state", None)
     if not expected or not secrets.compare_digest(expected.encode(), request.args.get("state", "").encode()):
-        return magic_page("Сессия входа истекла. Попробуйте ещё раз.", 400)
+        return magic_prompt("Сессия входа истекла. Попробуйте ещё раз.")
     if not request.args.get("code"):
-        return magic_page("Вход отменён.")
+        return magic_prompt("Вход отменён.")
     try:
         token = requests.post("https://oauth.yandex.ru/token", timeout=10,
                               auth=(client_id, client_secret),
@@ -65,20 +82,20 @@ def finish_login():
         data = profile.json()
         user = {"id": data["id"], "name": data.get("display_name") or data["login"]}
     except (requests.RequestException, ValueError, KeyError, TypeError):
-        return magic_page("Не удалось завершить вход через Яндекс. Попробуйте ещё раз.", 502)
+        return magic_prompt("Не удалось завершить вход через Яндекс. Попробуйте ещё раз.")
     session.clear()
     session["user"] = user
     session["logout_token"] = secrets.token_urlsafe(32)
-    return redirect(url_for("magic"))
+    return redirect("/?magic=ready")
 
 
 @app.post("/auth/logout")
 def logout():
     expected = session.get("logout_token")
     if not expected or not secrets.compare_digest(expected.encode(), request.form.get("token", "").encode()):
-        return magic_page("Обновите страницу и повторите выход.", 400)
+        return magic_prompt("Обновите страницу и повторите выход.")
     session.clear()
-    return redirect(url_for("magic"))
+    return redirect("/")
 
 
 @app.get("/")

@@ -3,18 +3,21 @@ import { Button } from "@/components/ui/button";
 
 const covers = [
   {
+    id: "cubes",
     className: "nullwise-video-cubes",
     src: "nullwise-cubes.png",
     views: "6,8 млн",
     alt: "Обложка видео «Кубы считают π?»",
   },
   {
+    id: "galton",
     className: "nullwise-video-galton",
     src: "nullwise-galton.png",
     views: "2,7 млн",
     alt: "Обложка видео «Доска Гальтона»",
   },
   {
+    id: "knight",
     className: "nullwise-video-knight",
     src: "nullwise-knight.png",
     views: "1,9 млн",
@@ -26,8 +29,8 @@ export function NullwiseProject() {
   return (
     <article className="game-project nullwise-project">
       <div className="nullwise-gallery" aria-label="Примеры видео nullwise">
-        {covers.map(({ className, src, alt, views }) => (
-          <div className={`nullwise-video ${className}`} key={className}>
+        {covers.map(({ id, className, src, alt, views }) => (
+          <div data-ledge={id} className={`nullwise-video ${className}`} key={className}>
             <img
               src={`${import.meta.env.BASE_URL}${src}`}
               alt={alt}
@@ -43,7 +46,7 @@ export function NullwiseProject() {
         ))}
       </div>
       <div className="game-notes nullwise-notes">
-        <h3>
+        <h3 data-ledge="nullwise">
           nullwise<span className="orange">.</span>
         </h3>
         <p>

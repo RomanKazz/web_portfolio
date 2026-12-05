@@ -8,6 +8,8 @@ import { usePageMotion } from "@/hooks/use-page-motion";
 import { ContactSection } from "@/components/contact-section";
 import { NullwiseProject } from "@/components/nullwise-project";
 import { FortbonkDetails } from "@/components/fortbonk-details";
+import { Magic } from "./components/magic";
+
 function App() {
   usePageMotion();
   const [theme, setTheme] = useState(() => {
@@ -61,23 +63,19 @@ function App() {
           <div className="hero-grid">
             <div>
               <h1>
-                Роман
+                <span>Роман</span>
                 <br />
-                <span>Казачков</span>
+                <span data-ledge="name">Казачков</span>
                 <span className="orange">.</span>
               </h1>
               <p className="hero-description">Студент и разработчик игр.</p>
               <div className="hero-actions">
                 <Button asChild>
-                  <a href="#projects">
+                  <a data-ledge="projects" href="#projects">
                     Мои проекты <ArrowUpRight size={18} />
                   </a>
                 </Button>
-                {(import.meta.env.VITE_MAGIC_URL || window.location.hostname !== "romankazz.github.io") && (
-                  <a className="text-link" href={import.meta.env.VITE_MAGIC_URL || "/magic"}>
-                    Magic <ArrowUpRight size={14} />
-                  </a>
-                )}
+                <Magic />
                 <a
                   href="https://github.com/RomanKazz"
                   target="_blank"
@@ -88,7 +86,7 @@ function App() {
                 </a>
               </div>
             </div>
-            <div className="portrait">
+            <div className="portrait" data-ledge="portrait">
               {photo ? (
                 <img
                   src={`${import.meta.env.BASE_URL}portrait.jpg`}
@@ -108,7 +106,7 @@ function App() {
           </div>
         </section>
         <section id="about" className="shell section about about-editorial">
-          <h2>Обо мне</h2>
+          <h2 data-ledge="about">Обо мне</h2>
           <h3>
             Изучаю новое. Пробую на практике<span className="orange">.</span>
           </h3>
@@ -132,7 +130,7 @@ function App() {
           </div>
           <article className="game-project">
             <a
-              className="game-preview"
+              data-ledge="game" className="game-preview"
               href={`${import.meta.env.BASE_URL}fortbonk.png`}
               target="_blank"
               rel="noreferrer"
@@ -147,7 +145,7 @@ function App() {
               />
             </a>
             <div className="game-notes">
-              <h3>
+              <h3 data-ledge="fortbonk">
                 Fortbonk<span className="orange">.</span>
               </h3>
               <p>
@@ -156,8 +154,8 @@ function App() {
                 защищаешь её от волн врагов.
               </p>
               <ul className="project-chips" aria-label="Технологии проекта">
-                <li>C++20</li>
-                <li>raylib</li>
+                <li data-ledge="cpp">C++20</li>
+                <li data-ledge="raylib">raylib</li>
               </ul>
               <div className="project-actions">
                 <Button
@@ -193,7 +191,7 @@ function App() {
           <h2>Вне кода</h2>
           <article className="powerlifting-card">
             <img
-              className="powerlifting-photo"
+              data-ledge="gym" className="powerlifting-photo"
               src={`${import.meta.env.BASE_URL}powerlifting.png`}
               alt="Роман выполняет становую тягу в тренажёрном зале"
               loading="lazy"
@@ -218,7 +216,7 @@ function App() {
                 </div>
                 <div>
                   <dt>Жим</dt>
-                  <dd>
+                  <dd data-ledge="bench">
                     110 <span>кг</span>
                   </dd>
                 </div>
@@ -230,7 +228,7 @@ function App() {
                 </div>
               </dl>
               <div className="powerlifting-total">
-                <strong>
+                <strong data-ledge="total">
                   490 <span>кг</span>
                 </strong>
                 <span>Текущая сумма в троеборье</span>
@@ -242,7 +240,7 @@ function App() {
       </main>
       <footer className="shell">
         <span>© {new Date().getFullYear()} Казачков Роман Андреевич</span>
-        <a href="#home">Наверх ↑</a>
+        <a data-ledge="finish" href="#home">Наверх ↑</a>
       </footer>
     </>
   );

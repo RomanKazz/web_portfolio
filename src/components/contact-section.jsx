@@ -42,7 +42,7 @@ export function ContactSection() {
     <>
       <section id="contact" className="contact-section">
         <div className="shell">
-          <h2>Контакты</h2>
+          <h2 data-ledge="contacts">Контакты</h2>
           <p className="contact-invitation">
             Есть идея или вопрос? Напиши мне.
           </p>

@@ -1,0 +1,137 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, LogOut, X } from "lucide-react";
+import { startDescent } from "../magic/descent";
+import "../magic/descent.css";
+
+const hostedUrl = import.meta.env.VITE_MAGIC_URL;
+const mirror = hostedUrl && new URL(hostedUrl, location.href).origin !== location.origin;
+const loginUrl = mirror ? new URL("/auth/yandex", hostedUrl).href : "/auth/yandex";
+
+function Dialog({ children, close }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog className="magic-dialog" ref={ref} aria-labelledby="magic-title"
+    onCancel={e => { e.preventDefault(); close(); }}>
+    {children}
+  </dialog>;
+}
+
+export function Magic() {
+  const [dialog, setDialog] = useState(false);
+  const [session, setSession] = useState({});
+  const [notice, setNotice] = useState("");
+  const [pending, setPending] = useState(false);
+  const [course, setCourse] = useState(null);
+  const [status, setStatus] = useState({});
+  const [result, setResult] = useState(null);
+  const button = useRef(null), engine = useRef(null), hud = useRef(null);
+  const busy = useRef(false);
+
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("magic") || mirror) return;
+    const controller = new AbortController();
+    fetch("/auth/session", { signal: controller.signal, cache: "no-store" })
+      .then(r => r.json()).then(data => {
+        setSession(data);
+        setNotice(data.message || (data.authenticated ? "Вход выполнен. Нажми Magic, чтобы начать спуск." : ""));
+        setDialog(!data.authenticated || Boolean(data.message));
+        url.searchParams.delete("magic");
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+        button.current?.focus({ preventScroll: true });
+      }).catch(e => { if (e.name !== "AbortError") setNotice("Не удалось проверить вход. Нажми Magic ещё раз."); });
+    return () => controller.abort();
+  }, []);
+
+  async function activate() {
+    if (busy.current) return;
+    if (mirror) { setDialog(true); return; }
+    busy.current = true;
+    setPending(true);
+    setNotice("");
+    try {
+      const info = await fetch("/auth/session", { cache: "no-store" });
+      const auth = await info.json();
+      setSession(auth);
+      if (!auth.authenticated) { setDialog(true); return; }
+      const response = await fetch("/magic/level", { cache: "no-store" });
+      if (response.status === 401) {
+        setSession({ configured: auth.configured });
+        setDialog(true);
+      } else {
+        if (!response.ok) throw Error();
+        setCourse(await response.json());
+      }
+    } catch { setNotice("Не удалось загрузить уровень. Попробуй ещё раз."); }
+    finally { setPending(false); busy.current = false; }
+  }
+
+  function exit() {
+    setResult(null);
+    setCourse(null);
+    setDialog(false);
+    requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+  }
+  useLayoutEffect(() => {
+    if (!course) return;
+    try {
+      engine.current = startDescent(course, {
+        onStatus: setStatus, onWin: setResult, onExit: exit,
+      });
+      hud.current?.focus({ preventScroll: true });
+    } catch (error) {
+      console.error(error);
+      setNotice("Уровень не загрузился. Обнови страницу.");
+      setCourse(null);
+    }
+    return () => { engine.current?.stop(); engine.current = null; };
+  }, [course]);
+
+  return <>
+    <button ref={button} className="text-link magic-trigger" onClick={activate} disabled={pending}>
+      Magic <ArrowUpRight size={14} />
+    </button>
+    {notice && !dialog && !course && <small className="magic-notice" role="status">{notice}</small>}
+    {createPortal(<>
+      {dialog && <Dialog close={exit}>
+        <button className="magic-close" aria-label="Закрыть" onClick={exit}><X size={20}/></button>
+        <h2 id="magic-title">Побег из портфолио<span>.</span></h2>
+        <p>{notice || (session.configured === false ? "Вход через Яндекс пока не настроен." :
+          "Войди через Яндекс. Затем нажми Magic ещё раз, и страница превратится в уровень.")}</p>
+        {session.configured !== false && <a className="magic-primary" href={loginUrl}>Войти с Яндекс ID <ArrowUpRight size={16}/></a>}
+      </Dialog>}
+      {course && <>
+        <div className="descent-hud" ref={hud} tabIndex={-1} aria-label="Побег из портфолио">
+          <span className="descent-brand">rk<span>.</span></span>
+          <div className="descent-readout"><strong>{status.chapter}</strong>
+            <progress aria-label="Пройденные платформы" value={status.index || 0} max={course.length-1}/></div>
+          <span className="descent-count">{(status.index || 0)+1} / {course.length}</span>
+          <form method="post" action="/auth/logout">
+            <input type="hidden" name="token" value={session.logoutToken || ""}/>
+            <button type="submit" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><LogOut size={15}/></button>
+          </form>
+          <button onClick={exit} aria-label="Закончить игру и вернуться в портфолио" title="Закончить игру (Esc)"><X size={18}/></button>
+        </div>
+        <div className="descent-help" role="status">{status.note}</div>
+        <div className="descent-pad">
+          {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>
+            <button key={key} aria-label={label} data-control={key}
+              onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); engine.current?.press(e.pointerId,key); }}
+              onLostPointerCapture={e => engine.current?.release(e.pointerId)}><Icon size={20}/></button>)}
+        </div>
+      </>}
+      {result && <Dialog close={exit}>
+        <ArrowDown className="magic-finish-icon"/>
+        <h2 id="magic-title">Побег удался<span>!</span></h2>
+        <p>{result.seconds} с в пути · Падений: {result.falls}</p>
+        <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus(); }}>Ещё раз ↻</button>
+        <button className="magic-secondary" onClick={exit}>В портфолио</button>
+      </Dialog>}
+    </>, document.body)}
+  </>;
+}

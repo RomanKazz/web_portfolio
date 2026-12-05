@@ -1,0 +1,56 @@
+<header class="topbar">
+  <a class="brand" href="/" aria-label="На главную">rk.</a>
+  <a href="/" class="back">← В портфолио</a>
+  <form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="token" value="{{ session.logout_token }}">
+    <button class="plain">Выйти</button>
+  </form>
+</header>
+<main class="escape">
+  <h1>Побег из портфолио<span>.</span></h1>
+  <p class="intro">Ты играешь за оранжевую точку. Прыгай по странице и доберись до выхода.</p>
+  {% if message %}<p role="status">{{ message }}</p>{% endif %}
+  <div class="console">
+    <div class="toolbar">
+      <span class="location"><i></i><span id="chapter">Обо мне</span></span>
+      <progress id="progress" max="1" value="0" aria-label="Пройденная часть уровня"></progress>
+      <button id="restart" class="plain" aria-label="Начать уровень заново" title="Начать заново">↺</button>
+    </div>
+    <div id="arena" tabindex="0" role="region" aria-label="Игровое поле" aria-describedby="controls">
+      <div id="view"><div id="world" aria-hidden="true">
+        <b class="tile word" data-x="34" data-y="221" data-save="Обо мне">Роман</b>
+        <b class="tile word" data-x="34" data-y="285">Казачков</b>
+        <span class="tile button" data-x="294" data-y="240">Мои проекты ↗</span>
+        <img class="tile photo portrait" data-x="508" data-y="173" src="/portrait.jpg" alt="">
+        <b class="tile word" data-x="730" data-y="223" data-save="Проекты">Fortbonk</b>
+        <img class="tile photo preview" data-x="997" data-y="159" src="/fortbonk.png" alt="">
+        <span class="tile tag" data-x="1258" data-y="218">C++20</span>
+        <span class="tile tag" data-x="1390" data-y="171">raylib</span>
+        <b class="tile word" data-x="1540" data-y="223" data-save="nullwise">nullwise</b>
+        <img class="tile photo cover" data-x="1766" data-y="171" src="/nullwise-cubes.png" alt="">
+        <img class="tile photo cover" data-x="1914" data-y="122" src="/nullwise-galton.png" alt="">
+        <img class="tile photo cover" data-x="2062" data-y="174" src="/nullwise-knight.png" alt="">
+        <img class="tile photo gym" data-x="2250" data-y="211" data-save="Вне кода" src="/powerlifting.png" alt="">
+        <b class="tile word weight" data-x="2445" data-y="151">490 кг</b>
+        <span class="tile button exit" data-x="2674" data-y="206" data-exit>Выход ↗</span>
+        <div id="dot"><i></i></div>
+      </div></div>
+      <div id="result" hidden>
+        <div class="result-card">
+          <span class="result-mark" aria-hidden="true">rk<span>.</span></span>
+          <h2>Побег удался<span>!</span></h2>
+          <p id="score"></p>
+          <button class="action" id="replay">Сыграть ещё раз ↺</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="under">
+    <p id="controls"><span class="keyboard"><kbd>←</kbd> <kbd>→</kbd> или A / D · движение &nbsp; <kbd>Пробел</kbd> · прыжок</span><span class="touch-tip">Стрелки для движения, ↑ для прыжка.</span></p>
+    <span id="notice" role="status"></span>
+  </div>
+  <div class="pad" aria-label="Сенсорное управление">
+    <button data-key="left" aria-label="Влево">←</button><button data-key="right" aria-label="Вправо">→</button>
+    <button data-key="jump" aria-label="Прыжок">↑</button>
+  </div>
+</main>

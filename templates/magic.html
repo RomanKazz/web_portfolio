@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Magic · Роман Казачков</title>
+  <title>Побег из портфолио · Роман Казачков</title>
+  <link rel="icon" href="/rk-icon.png">
   <style>
     :root { color-scheme: light; --bg:#fff4dd; --fg:#26201a; --accent:#ff7043; }
     :root[data-theme="dark"] { color-scheme:dark; --bg:#26221f; --fg:#f5ead6; --accent:#ff885e; }
@@ -15,24 +16,24 @@
     .action { display:inline-block; padding:10px 20px; background:var(--accent); border:2px solid #26201a; border-radius:12px; box-shadow:3px 3px #171411; color:#26201a; text-decoration:none; font:700 15px/1.5 system-ui; cursor:pointer; }
   </style>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('portfolio-paper-theme'); } catch {}</script>
+  {% if user %}<link rel="stylesheet" href="/escape/game.css">{% endif %}
 </head>
 <body>
-  <a href="/">← В портфолио</a>
-  <main>
-    <h1>Magic<span>.</span></h1>
-    {% if message %}<p role="status">{{ message }}</p>{% endif %}
-    {% if user %}
-      <p>Привет, {{ user.name }}! Вы вошли через Яндекс.</p>
-      <form method="post" action="{{ url_for('logout') }}">
-        <input type="hidden" name="token" value="{{ session.logout_token }}">
-        <button class="action">Выйти</button>
-      </form>
-    {% elif configured %}
-      <p>Войдите через Яндекс, чтобы открыть страницу.</p>
-      <a class="action" href="{{ url_for('login') }}">Войти с Яндекс ID</a>
-    {% elif not message %}
-      <p>Вход через Яндекс пока не настроен.</p>
-    {% endif %}
-  </main>
+  {% if user %}
+    {% include "escape.html" %}
+    <script type="module" src="/escape/game.js"></script>
+  {% else %}
+    <a href="/">← В портфолио</a>
+    <main>
+      <h1>Побег из портфолио<span>.</span></h1>
+      {% if message %}<p role="status">{{ message }}</p>{% endif %}
+      {% if configured %}
+        <p>Войди через Яндекс, чтобы сыграть за точку из моего логотипа.</p>
+        <a class="action" href="{{ url_for('login') }}">Войти с Яндекс ID</a>
+      {% elif not message %}
+        <p>Вход через Яндекс пока не настроен.</p>
+      {% endif %}
+    </main>
+  {% endif %}
 </body>
 </html>

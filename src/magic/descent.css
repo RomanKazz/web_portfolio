@@ -70,17 +70,7 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
   font-size:14px; font-weight:800; white-space:nowrap; z-index:5;
   padding:2px 6px; border-radius:5px; background:var(--bg); color:var(--fg);
 }
-.descent-rebound .descent-word.is-loaded {
-  color:var(--primary); text-shadow:0 0 .22em var(--primary); transition-duration:50ms;
-}
-.descent-dot.is-ready { outline:2px solid var(--primary); outline-offset:2px; }
-.descent-dot.is-charged::before {
-  content:""; position:absolute; right:90%; top:12%; width:18px; height:75%;
-  background:linear-gradient(90deg,transparent,#ffb737 55%,var(--primary));
-  clip-path:polygon(0 5%,63% 30%,45% 0,100% 40%,100% 93%,10% 100%,44% 60%);
-}
 .descent-count b { color:var(--primary); }
-.descent-bonus { font-size:12px; color:var(--fg); white-space:nowrap; }
 .descent-final-score { display:block; font-size:32px; margin-bottom:8px; }
 .record-retry { border:none; padding:0; background:none; color:inherit; text-decoration:underline; cursor:pointer; }
 .descent-help { text-align:center; white-space:normal; width:max-content; max-width:calc(100% - 28px); }

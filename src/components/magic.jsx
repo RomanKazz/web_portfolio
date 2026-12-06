@@ -142,7 +142,6 @@ export function Magic() {
             <progress aria-label="Пройдено до выхода" value={status.percent || 0} max={100}/></div>
           <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0}/{status.total ?? 10}</span>
           <span className="descent-count" title="Очки за звёзды">{status.score || 0} оч.</span>
-          {(status.combo > 0 || status.charged) && <strong className="descent-bonus">{status.charged ? "✦ ×2" : `Комбо ×${status.combo}`}</strong>}
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
             <button type="submit" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><LogOut size={15}/></button>
@@ -161,7 +160,7 @@ export function Magic() {
         <ArrowDown className="magic-finish-icon"/>
         <h2 id="magic-title">Побег удался<span>!</span></h2>
         <strong className="descent-final-score">{result.score} очков</strong>
-        <p>✦ {result.collected}/{result.total} · Лучшее комбо ×{result.bestCombo}<br/>
+        <p>✦ {result.collected}/{result.total} звёзд<br/>
           {result.seconds} с в пути · Падений: {result.falls}
           {result.secretFound && <><br/>Секрет «500 кг» найден</>}</p>
         <PersonalRecord score={result.score} token={session.logoutToken}/>

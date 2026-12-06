@@ -22,13 +22,13 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 ::highlight(descent-ink) { color:transparent; text-shadow:none; }
 .descent-word {
   position:absolute; white-space:pre; pointer-events:none; color:var(--word-ink);
-  text-shadow:0 0 .18em transparent;
-  transition:color 180ms ease-out, text-shadow 180ms ease-out;
+  transition:color 180ms ease-out;
 }
 .descent-word.is-loaded {
-  color:color-mix(in srgb, var(--fg) 48%, var(--primary));
-  text-shadow:0 0 .18em color-mix(in srgb, var(--primary) 38%, transparent);
-  transition-duration:90ms;
+  color:color-mix(in srgb, var(--word-ink), white var(--word-lighten, 14%));
+}
+:root[data-theme="dark"] .descent-word {
+  --word-lighten:35%;
 }
 @media (prefers-reduced-motion:reduce) {
   .descent-word { transition:none; }

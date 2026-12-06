@@ -148,8 +148,14 @@ export function Magic() {
           </form>
           <button onClick={exit} aria-label="Закончить игру и вернуться в портфолио" title="Закончить игру (Esc)"><X size={18}/></button>
         </div>
-        <span ref={arrow} className="descent-guide" aria-hidden="true" hidden><ArrowRight size={18}/></span>
-        <div className="descent-help" role="status">{status.note}</div>
+        <span ref={arrow} className="descent-guide" aria-hidden="true" hidden>
+          <svg viewBox="0 0 36 36" fill="none" stroke="#302b26" strokeLinejoin="round">
+            <path d="M18 34 Q17 34 16 32.7 L7.7 22 A13 13 0 1 1 28.3 22 L20 32.7 Q19 34 18 34Z"
+              fill="#fff4dc" strokeWidth="2.6"/>
+            <path className="descent-guide-star" d="M18 6.7 20.2 11.8 25.7 12.3 21.5 16 22.7 21.4 18 18.6 13.3 21.4 14.5 16 10.3 12.3 15.8 11.8Z"
+              fill="#ffca28" strokeWidth="1.8"/>
+          </svg>
+        </span>
         <div className="descent-pad">
           {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowDown,"drop","Спуститься"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>
             <button key={key} aria-label={label} data-control={key}

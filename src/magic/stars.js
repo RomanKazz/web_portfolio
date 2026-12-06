@@ -33,7 +33,7 @@ function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
   }
   arrow.style.left = bestX + "px";
   arrow.style.top = bestY + "px";
-  arrow.style.rotate = Math.atan2(dy, dx) + "rad";
+  arrow.style.setProperty("--pin-turn", (Math.atan2(dy, dx) - Math.PI / 2) + "rad");
 }
 
 function findSpots(surfaces, width, first, goal) {

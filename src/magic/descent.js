@@ -30,16 +30,13 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   let squash = 0, squashSpeed = 0, playing = false, over = false, dirty = false;
   let landingAge = 1, reboundHeight = 0;
   let collected = 0, secretFound = false;
-  let protection = 0, hitMessage = "";
+  let protection = 0;
   let lastStatus = "", frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
   const held = action => [...keys.values()].includes(action);
   const topAt = (s, center) => s.y + clamp(center - s.x, 0, s.width) * s.slope;
   const under = s => x + SIZE - 3 > s.x && x + 3 < s.x + s.width;
-  const controls = matchMedia("(pointer: coarse)").matches
-    ? "↑ прыжок · ↓ спуск · «Наверх» начинает новый круг" : "← → или A/D · пробел для прыжка · ↓ спуск · «Наверх» начинает новый круг";
-
   function measure() {
     const oldWidth = width, oldHeight = height;
     surfaces = measurePlatforms(root);
@@ -94,11 +91,10 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   function publish() {
     const threat = Math.min(5, 1 + Math.floor(time / 20));
     const chapter = chapters.filter(c => c.y <= y + SIZE + 2).at(-1)?.label || chapters[0].label;
-    const key = [chapter, threat, lap, collected, hitMessage].join("/");
+    const key = [chapter, threat, lap, collected].join("/");
     if (lastStatus === key) return;
     lastStatus = key;
-    const hint = hitMessage || "Собирай ✦ и уклоняйся от пуль";
-    onStatus({ chapter, threat, lap, score: collected * STAR_POINTS, collected, note: controls + " · " + hint });
+    onStatus({ chapter, threat, lap, score: collected * STAR_POINTS, collected });
   }
   function spawn(surface) {
     ground = surface;
@@ -107,9 +103,8 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     vx = vy = squash = squashSpeed = buffer = 0;
     grace = .1; landingAge = 1;
   }
-  function respawn(message) {
+  function respawn() {
     protection = 1.5;
-    hitMessage = message;
     clearInput(); spawn(checkpoint); publish();
   }
   function press(id, action) {
@@ -214,10 +209,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
       if (Math.floor(time / 20) !== previousLevel) publish();
     }
 
-    if (protection > 0) {
-      protection = Math.max(0, protection - dt);
-      if (!protection) { hitMessage = ""; publish(); }
-    }
+    protection = Math.max(0, protection - dt);
     for (const surface of moving) {
       const m = surface.motion;
       const phase = (1 - Math.cos(time * m.rate)) / 2;
@@ -264,7 +256,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
         if (hit) land(hit, nearest);
         else if (y + SIZE >= height && checkpoint.y >= goal.y - innerHeight) land(floor, height);
         else if (y > height || y - checkpoint.y > Math.max(innerHeight, 800)) {
-          respawn("Возврат на последнюю опору");
+          respawn();
         }
       }
     }
@@ -309,7 +301,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     render();
     frameId = requestAnimationFrame(frame);
   }
-  const ui = [...document.querySelectorAll(".descent-hud,.descent-help,.descent-pad button")];
+  const ui = [...document.querySelectorAll(".descent-hud,.descent-pad button")];
   const panelObserver = new ResizeObserver(measurePanels);
   function measurePanels() {
     panels = ui.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
@@ -323,7 +315,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     restart() {
       over = playing = false; checkpoint = first; time = 0; lap = 1;
       collected = 0; secretFound = false;
-      protection = 0; hitMessage = "";
+      protection = 0;
       springs.reset(); drones.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());

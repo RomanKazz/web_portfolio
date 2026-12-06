@@ -30,6 +30,28 @@ function Dialog({ children, close }) {
   </dialog>;
 }
 
+function PersonalRecord({ score, token }) {
+  const [best, setBest] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    fetch("/magic/record", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "X-Session-Token": token },
+      body: JSON.stringify({ score }),
+    }).then(async response => {
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (active) setBest(data.best);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [score, token, attempt]);
+  if (failed) return <p>Не удалось сохранить рекорд. <button className="record-retry" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p>;
+  return <p role="status">{best === null ? "Сохраняем результат…" : `Личный рекорд · ${best} очков`}</p>;
+}
+
 export function Magic() {
   const [dialog, setDialog] = useState(false);
   const [session, setSession] = useState({});
@@ -118,7 +140,9 @@ export function Magic() {
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
             <progress aria-label="Пройдено до выхода" value={status.percent || 0} max={100}/></div>
-          <span className="descent-count">{status.percent || 0}%</span>
+          <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0}/{status.total ?? 10}</span>
+          <span className="descent-count" title="Очки за звёзды">{status.score || 0} оч.</span>
+          {(status.combo > 0 || status.charged) && <strong className="descent-bonus">{status.charged ? "✦ ×2" : `Комбо ×${status.combo}`}</strong>}
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
             <button type="submit" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><LogOut size={15}/></button>
@@ -136,7 +160,11 @@ export function Magic() {
       {result && <Dialog close={exit}>
         <ArrowDown className="magic-finish-icon"/>
         <h2 id="magic-title">Побег удался<span>!</span></h2>
-        <p>{result.seconds} с в пути · Падений: {result.falls}</p>
+        <strong className="descent-final-score">{result.score} очков</strong>
+        <p>✦ {result.collected}/{result.total} · Лучшее комбо ×{result.bestCombo}<br/>
+          {result.seconds} с в пути · Падений: {result.falls}
+          {result.secretFound && <><br/>Секрет «500 кг» найден</>}</p>
+        <PersonalRecord score={result.score} token={session.logoutToken}/>
         <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>Ещё раз ↻</button>
         <button className="magic-secondary" onClick={exit}>В портфолио</button>
       </Dialog>}

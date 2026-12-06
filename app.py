@@ -1,6 +1,8 @@
 import json
 import os
 import secrets
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -43,6 +45,29 @@ def level():
     if not session.get("user"):
         return {"error": "login_required"}, 401
     return send_from_directory(ROOT / "templates", "descent.json")
+
+
+@app.post("/magic/record")
+def save_record():
+    user = session.get("user")
+    if not user:
+        return {"error": "login_required"}, 401
+    expected = session.get("logout_token")
+    supplied = request.headers.get("X-Session-Token", "")
+    if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
+        return {"error": "invalid_session"}, 403
+    data = request.get_json(silent=True)
+    score = data.get("score") if isinstance(data, dict) else None
+    if type(score) is not int or not 0 <= score <= 2000 or score % 100:
+        return {"error": "invalid_score"}, 400
+    path = Path(os.getenv("MAGIC_RECORD_DB", Path(app.instance_path) / "records.sqlite3"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS records (user_id TEXT PRIMARY KEY, score INTEGER NOT NULL)")
+        db.execute("""INSERT INTO records VALUES (?, ?) ON CONFLICT(user_id)
+                      DO UPDATE SET score = MAX(records.score, excluded.score)""", (user["id"], score))
+        best, = db.execute("SELECT score FROM records WHERE user_id = ?", (user["id"],)).fetchone()
+    return {"best": best}
 
 
 @app.get("/auth/session")

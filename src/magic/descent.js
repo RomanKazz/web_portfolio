@@ -1,5 +1,6 @@
 import { measurePlatforms } from "./platforms";
 import { createSprings } from "./springs";
+import { createStars } from "./stars";
 
 const SIZE = 24, STEP = 1 / 120;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
@@ -26,6 +27,10 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   let time = 0, falls = 0, facing = 1, grace = 0, buffer = 0, furthest = 0;
   let squash = 0, squashSpeed = 0, playing = false, won = false, dirty = false;
   let landingAge = 1, reboundHeight = 0;
+  let score = 0, collected = 0, bestCombo = 0, charged = false, secretFound = false;
+  let freshLanding = false;
+  const chain = [];
+  const reboundWindow = () => freshLanding && landingAge >= .07 && landingAge <= .29;
   let lastStatus = "", frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
@@ -33,7 +38,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   const topAt = (s, center) => s.y + clamp(center - s.x, 0, s.width) * s.slope;
   const under = s => x + SIZE - 3 > s.x && x + 3 < s.x + s.width;
   const controls = matchMedia("(pointer: coarse)").matches
-    ? "Держи ↑ для серии прыжков · ↓ спуститься · финиш у «Наверх»" : "← → или A/D · держи пробел для прыжков · ↓ спуститься · финиш у «Наверх»";
+    ? "↑ прыжок · ↓ спуск · финиш у «Наверх»" : "← → или A/D · пробел для прыжка · ↓ спуск · финиш у «Наверх»";
 
   function measure() {
     const oldWidth = width, oldHeight = height;
@@ -76,6 +81,8 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   }
   const player = add("descent-dot");
   const springs = createSprings(world, reduced);
+  const stars = createStars(root, world);
+  stars.reset(surfaces);
   html.classList.add("descent-active");
   const wasInert = root.inert;
   root.inert = true;
@@ -83,9 +90,11 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   function publish() {
     const percent = won ? 100 : Math.round(clamp(furthest, 0, .99) * 100);
     const chapter = chapters.filter(c => c.y <= y + SIZE + 2).at(-1)?.label || chapters[0].label;
-    if (lastStatus === chapter + percent) return;
-    lastStatus = chapter + percent;
-    onStatus({ chapter, percent, note: controls });
+    const key = [chapter, percent, score, chain.length, charged].join("/");
+    if (lastStatus === key) return;
+    lastStatus = key;
+    const hint = chapter === "Вне кода" && !secretFound ? "Ищи секрет на сумме троеборья" : "Прыгни на вспышке с трёх разных опор для двойной ✦";
+    onStatus({ chapter, percent, score, collected, total: stars.total, combo: chain.length, charged, note: controls + " · " + hint });
   }
   function spawn(surface) {
     ground = surface;
@@ -93,11 +102,13 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     y = topAt(surface, x + SIZE / 2) - SIZE;
     vx = vy = squash = squashSpeed = buffer = 0;
     grace = .1; landingAge = 1;
+    freshLanding = false; chain.length = 0;
   }
   function press(id, action) {
     if (won || keys.has(id)) return;
     if (action === "jump" && !held("jump")) buffer = .16;
     if (action === "drop" && ground && ground !== floor) {
+      freshLanding = false; chain.length = 0; publish();
       ground = null;
       y += 3; vy = 100; grace = buffer = 0;
     }
@@ -134,6 +145,8 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   }
   function land(surface, top) {
     ground = surface;
+    freshLanding = vy > 110 && surface !== floor;
+    if (!freshLanding) chain.length = 0;
     landingAge = 0; reboundHeight = 0;
     y = top - SIZE;
     if (vy > 110) {
@@ -151,8 +164,24 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     if (surface === goal) {
       won = true;
       clearInput();
-      onWin({ seconds: time.toFixed(1).replace(".", ","), falls });
+      onWin({ seconds: time.toFixed(1).replace(".", ","), falls, score, collected, total: stars.total, bestCombo, secretFound });
     }
+    publish();
+  }
+
+  function pickup(star) {
+    const points = charged ? 200 : 100;
+    collected++;
+    score += points;
+    charged = false;
+    if (star.secret) secretFound = true;
+    const label = add("descent-pickup");
+    label.textContent = (star.secret ? "Секрет! " : "") + "+" + points;
+    label.style.left = star.x + "px";
+    label.style.top = star.y + "px";
+    label.animate([{ opacity: 1, translate: "-50% 0" },
+      { opacity: 0, translate: reduced ? "-50% 0" : "-50% -18px" }],
+      { duration: 650 }).onfinish = () => label.remove();
     publish();
   }
 
@@ -175,9 +204,21 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     if (won) { springs.tick(dt, ground); return; }
     if (playing) time += dt;
     grace = ground ? .115 : Math.max(0, grace - dt);
+    if (ground && freshLanding && landingAge > .29) {
+      freshLanding = false; chain.length = 0; publish();
+    }
     if ((grace && buffer) || (ground && held("jump"))) {
+      const timed = ground && buffer > 0 && reboundWindow();
+      if (timed) {
+        if (chain.some(s => s.node === ground.node && s.offset === ground.offset)) chain.length = 0;
+        chain.push(ground);
+        bestCombo = Math.max(bestCombo, chain.length);
+        if (chain.length % 3 === 0) charged = true;
+      } else chain.length = 0;
+      freshLanding = false;
+      publish();
       springs.strike(ground, -72);
-      vy = held("jump") ? -540 : -370;
+      vy = (held("jump") ? -540 : -370) * (timed ? 1.12 : 1);
       ground = null; buffer = grace = 0; squash = -.16; squashSpeed = 0;
     }
     buffer = Math.max(0, buffer - dt);
@@ -188,7 +229,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     x = clamp(x + vx * dt, 0, width - SIZE);
     if (ground && vx) {
       const next = walkSupport(x + SIZE / 2);
-      if (!next) ground = null;
+      if (!next) { ground = null; freshLanding = false; chain.length = 0; publish(); }
       else if (next !== ground) land(next, topAt(next, x + SIZE / 2));
     }
     if (ground) y = topAt(ground, x + SIZE / 2) - SIZE;
@@ -219,11 +260,15 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     const stretch = ground ? 0 : -.12 * Math.min(Math.abs(vy) / 530, 1);
     squashSpeed += (330 * (stretch - squash) - 17 * squashSpeed) * dt;
     squash += squashSpeed * dt;
+    if (!won) stars.collect(x + SIZE / 2, y + SIZE / 2, ground, pickup);
     springs.tick(dt, ground);
   }
   function render() {
     world.style.transform = `translateY(${-scrollY}px)`;
     springs.paint();
+    player.classList.toggle("is-ready", Boolean(ground && reboundWindow()));
+    player.classList.toggle("is-charged", charged);
+    world.classList.toggle("descent-rebound", Boolean(ground && reboundWindow()));
     const s = reduced ? 0 : clamp(squash, -.22, .31);
     // The small visual rebound never locks out the next jump or drop.
     const phase = clamp((landingAge - .07) / .16, 0, 1);
@@ -231,7 +276,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     player.style.transform = `translate(${x}px,${y + springs.depth(ground) - hop}px) scale(${facing * (1 + s)},${1 - s})`;
   }
   function frame(now) {
-    if (dirty) { dirty = false; springs.reset(); measure(); }
+    if (dirty) { dirty = false; springs.reset(); measure(); stars.position(surfaces); }
     const dt = Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
     accumulator += dt;
@@ -250,6 +295,9 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   return { press, release,
     restart() {
       won = playing = false; checkpoint = first; falls = time = furthest = 0;
+      score = collected = bestCombo = 0; charged = secretFound = false;
+      stars.reset(surfaces);
+      world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
       clearInput(); springs.reset(); spawn(first); publish();
     },
     stop() {

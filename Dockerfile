@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY templates/ templates/
 COPY --from=frontend /build/dist/ dist/
+RUN mkdir -p /app/instance && chown nobody:nogroup /app/instance
+VOLUME /app/instance
 USER nobody
 EXPOSE 8000
 CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8000} app:app"]

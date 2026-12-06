@@ -51,37 +51,18 @@ function Dialog({ children, close }) {
   </dialog>;
 }
 
-function PersonalRecord({ score, token }) {
-  const { t } = useLanguage();
-  const [best, setBest] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setFailed(false);
-    fetch("/magic/record", {
-      method: "POST", keepalive: true,
-      headers: { "Content-Type": "application/json", "X-Session-Token": token },
-      body: JSON.stringify({ score }),
-    }).then(async response => {
-      if (!response.ok) throw Error();
-      const data = await response.json();
-      if (active) setBest(data.best);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [score, token, attempt]);
-  if (failed) return <p>{t("saveFailed")} <button className="record-retry" onClick={() => setAttempt(n => n + 1)}>{t("retry")}</button></p>;
-  return <p role="status">{best === null ? t("saving") : `${t("best")} ${best} ${t("points")}`}</p>;
-}
-
 export function Magic() {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const [dialog, setDialog] = useState(false);
   const [session, setSession] = useState({});
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [course, setCourse] = useState(null);
-  const [status, setStatus] = useState({});
+  const [stars, setStars] = useState(0);
+  const [best, setBest] = useState(0);
+  const [earnedBest, setEarnedBest] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [tutorial, setTutorial] = useState(false);
   const [result, setResult] = useState(null);
   const button = useRef(null), engine = useRef(null), hud = useRef(null);
@@ -103,6 +84,22 @@ export function Magic() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (earnedBest <= best || !session.logoutToken) return;
+    let active = true;
+    setSaveFailed(false);
+    fetch("/magic/record", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "X-Session-Token": session.logoutToken },
+      body: JSON.stringify({ stars: earnedBest }),
+    }).then(async response => {
+      if (!response.ok) throw Error("Record unavailable");
+      const record = await response.json();
+      if (active) setBest(previous => Math.max(previous, record.bestStars));
+    }).catch(() => { if (active) setSaveFailed(true); });
+    return () => { active = false; };
+  }, [earnedBest, best, session.logoutToken, retry]);
+
   async function activate() {
     if (busy.current) return;
     if (mirror) { setDialog(true); return; }
@@ -112,6 +109,7 @@ export function Magic() {
       const auth = await readSession();
       setSession(auth);
       if (!auth.authenticated) { setDialog(true); return; }
+      setBest(previous => Math.max(previous, auth.bestStars ?? 0));
       if (auth.course) { setCourse(auth.course); return; }
       const response = await fetch("/magic/level", { cache: "no-store" });
       if (response.status === 401) {
@@ -136,7 +134,11 @@ export function Magic() {
     if (!course) return;
     try {
       engine.current = startDescent(course, {
-        t, onTutorial: setTutorial, onStatus: setStatus, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
+        t, onTutorial: setTutorial, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
+        onStars(value) {
+          setStars(value);
+          setEarnedBest(previous => Math.max(previous, value));
+        },
       });
       hud.current?.focus({ preventScroll: true });
     } catch (error) {
@@ -167,10 +169,13 @@ export function Magic() {
         </>}</span>
         <div className="descent-hud" ref={hud} tabIndex={-1} aria-label={t("gameName")}>
           <span className="descent-brand">rk<span>.</span></span>
-          <div className="descent-readout"><strong>{status.chapter}</strong>
-            <small>{t("difficulty")} {status.threat || 1}/5</small></div>
-          <span key={status.collected || 0} className="descent-count" data-picked={status.collected ? "" : undefined} aria-label={t("starsCollected")}><b>{STAR_GLYPH}</b> {status.collected || 0}</span>
-          <span className="descent-count" title={t("starScore")}>{status.score || 0} {t("pts")}</span>
+          <dl className="descent-scores">
+            <div><dt>{t("best")}</dt><dd>{best}</dd></div>
+            <div>
+              <dt><span className="hud-star" aria-hidden="true">{STAR_GLYPH}</span><span className="sr-only">{t("starsCollected")}</span></dt>
+              <dd key={stars} className="descent-count" data-picked={stars ? "" : undefined}>{stars}</dd>
+            </div>
+          </dl>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
             <button type="submit" aria-label={t("logOut")} title={t("logOut")}><LogOut size={15}/></button>
@@ -191,15 +196,12 @@ export function Magic() {
               onLostPointerCapture={e => engine.current?.release(e.pointerId)}><Icon size={20}/></button>)}
         </div>
       </>}
-      {result && <Dialog close={exit}>
-        <ArrowDown className="magic-finish-icon"/>
-        <h2 id="magic-title">{t("hit")}<span>!</span></h2>
-        <strong className="descent-final-score">{result.score} {t("points")}</strong>
-        <p>{t("collectedLabel")} {result.collected}<br/>{t("timeLabel")} {result.seconds.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {t("lapLabel")} {result.lap}
-          {result.secretFound && <><br/>{t("secretFound")}</>}</p>
-        <PersonalRecord score={result.score} token={session.logoutToken}/>
+      {result !== null && <Dialog close={exit}>
+        <button className="magic-close" onClick={exit} aria-label={t("portfolio")} title={t("portfolio")}><X size={18}/></button>
+        <h2 id="magic-title">{t("gameOver")}</h2>
+        <p className="descent-final-score"><span className="sr-only">{t("starsCollected")} </span><strong>{result}</strong> <span className="descent-star-glyph" aria-hidden="true">{STAR_GLYPH}</span></p>
+        {saveFailed && <p role="status">{t("saveFailed")} <button className="record-retry" onClick={() => setRetry(n => n + 1)}>{t("retry")}</button></p>}
         <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>{t("playAgain")}</button>
-        <button className="magic-secondary" onClick={exit}>{t("portfolio")}</button>
       </Dialog>}
     </>, document.body)}
   </>;

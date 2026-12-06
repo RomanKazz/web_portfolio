@@ -10,6 +10,8 @@ import requests
 from flask import Flask, redirect, request, send_from_directory, session
 from jinja2.utils import htmlsafe_json_dumps
 
+POINTS_PER_STAR = 100  # Existing records and older clients store points.
+
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
 callback = os.getenv("YANDEX_REDIRECT_URI", "http://127.0.0.1:8000/auth/yandex/callback")
@@ -47,6 +49,18 @@ def level():
     return send_from_directory(ROOT / "templates", "descent.json")
 
 
+def account_best(user_id, score=None):
+    path = Path(os.getenv("MAGIC_RECORD_DB", Path(app.instance_path) / "records.sqlite3"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS records (user_id TEXT PRIMARY KEY, score INTEGER NOT NULL)")
+        if score is not None:
+            db.execute("""INSERT INTO records VALUES (?, ?) ON CONFLICT(user_id)
+                          DO UPDATE SET score = MAX(records.score, excluded.score)""", (user_id, score))
+        row = db.execute("SELECT score FROM records WHERE user_id = ?", (user_id,)).fetchone()
+    return row[0] if row else 0
+
+
 @app.post("/magic/record")
 def save_record():
     user = session.get("user")
@@ -58,22 +72,20 @@ def save_record():
         return {"error": "invalid_session"}, 403
     data = request.get_json(silent=True)
     score = data.get("score") if isinstance(data, dict) else None
-    if type(score) is not int or not 0 <= score <= 2**53 - 1 or score % 100:
+    if isinstance(data, dict) and "stars" in data:
+        stars = data["stars"]
+        score = stars * POINTS_PER_STAR if type(stars) is int else None
+    if type(score) is not int or not 0 <= score <= 2**53 - 1 or score % POINTS_PER_STAR:
         return {"error": "invalid_score"}, 400
-    path = Path(os.getenv("MAGIC_RECORD_DB", Path(app.instance_path) / "records.sqlite3"))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS records (user_id TEXT PRIMARY KEY, score INTEGER NOT NULL)")
-        db.execute("""INSERT INTO records VALUES (?, ?) ON CONFLICT(user_id)
-                      DO UPDATE SET score = MAX(records.score, excluded.score)""", (user["id"], score))
-        best, = db.execute("SELECT score FROM records WHERE user_id = ?", (user["id"],)).fetchone()
-    return {"best": best}
+    best = account_best(user["id"], score)
+    return {"best": best, "bestStars": best // POINTS_PER_STAR}
 
 
 @app.get("/auth/session")
 def auth_session():
     return {
         "authenticated": bool(session.get("user")),
+        "bestStars": account_best(session["user"]["id"]) // POINTS_PER_STAR if session.get("user") else None,
         "configured": bool(client_id and client_secret),
         "message": session.pop("magic_message", None),
         "logoutToken": session.get("logout_token"),

@@ -5,23 +5,18 @@ import { createStars, STAR_GLYPH } from "./stars";
 import { createDrones } from "./drones";
 
 const SIZE = 24, STEP = 1 / 120;
-const STAR_POINTS = 100;
 const TUTORIAL_HOLD_SECONDS = 3;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger, onTutorial, t }) {
+export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, onTutorial, t }) {
   const root = document.getElementById("root");
   const html = document.documentElement;
   const previousScroll = scrollY;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const chapterKeys = { name: "gameHome", about: "about", gym: "beyondCode", contacts: "contacts", finish: "lap" };
-  const chapters = course.filter(c => c.chapter).map(c => ({
-    label: t(chapterKeys[c.id] || c.chapter), el: root.querySelector(`[data-ledge="${c.id}"]`)
-  }));
-  const start = root.querySelector('[data-ledge="name"]');
-  const finish = root.querySelector('[data-ledge="finish"]');
+  const start = root.querySelector(`[data-ledge="${course[0].id}"]`);
+  const finish = root.querySelector(`[data-ledge="${course.at(-1).id}"]`);
   // Finish any entry animation already in flight before measuring ink positions.
   for (const animation of root.getAnimations({ subtree: true })) {
     if (animation.effect?.getKeyframes().some(k => k.translate)) animation.finish();
@@ -29,13 +24,13 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
 
   let surfaces, first, goal, ground, checkpoint, floor, width, height;
   let x, y, vx = 0, vy = 0, camera = previousScroll;
-  let time = 0, facing = 1, grace = 0, buffer = 0, lap = 1;
+  let time = 0, facing = 1, grace = 0, buffer = 0;
   let squash = 0, squashSpeed = 0, playing = false, over = false, dirty = false;
   let cancelLaunch = null;
   let landingAge = 1, reboundHeight = 0;
-  let collected = 0, secretFound = false;
+  let collected = 0;
   let protection = 0;
-  let lastStatus = "", frameId, prevTime, accumulator = 0;
+  let frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
   const held = action => [...keys.values()].includes(action);
@@ -50,7 +45,6 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
     width = html.clientWidth;
     height = html.scrollHeight;
     floor = { x: 0, y: height, width, slope: 0 };
-    for (const c of chapters) c.y = c.el.getBoundingClientRect().top + scrollY;
     const same = old => surfaces.find(s => s.node === old?.node && s.offset === old.offset);
     checkpoint = same(checkpoint) || first;
     if (oldWidth) {
@@ -92,14 +86,6 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
   const wasInert = root.inert;
   root.inert = true;
 
-  function publish() {
-    const threat = Math.min(5, 1 + Math.floor(time / 20));
-    const chapter = chapters.filter(c => c.y <= y + SIZE + 2).at(-1)?.label || chapters[0].label;
-    const key = [chapter, threat, lap, collected].join("/");
-    if (lastStatus === key) return;
-    lastStatus = key;
-    onStatus({ chapter, threat, lap, score: collected * STAR_POINTS, collected });
-  }
   function spawn(surface, center = surface.x + surface.width * .35) {
     ground = surface;
     x = clamp(center - SIZE / 2, 0, width - SIZE);
@@ -109,7 +95,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
   }
   function respawn() {
     protection = 1.5;
-    clearInput(); spawn(checkpoint); publish();
+    clearInput(); spawn(checkpoint);
   }
   function press(id, action) {
     if (cancelLaunch || over || keys.has(id)) return;
@@ -163,12 +149,10 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
     vy = 0;
     if (surface !== floor && !surface.motion) checkpoint = surface;
     if (surface === goal) {
-      lap++;
       checkpoint = first;
       clearInput(); spawn(first);
       camera = clamp(y - innerHeight * .4, 0, Math.max(0, height - innerHeight));
     }
-    publish();
   }
 
   function lose() {
@@ -176,11 +160,10 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
     onTutorial(false);
     arrow?.classList.remove("is-visible");
     clearInput(); drones.reset();
-    onLose({ seconds: time, score: collected * STAR_POINTS, collected, lap, secretFound });
+    onLose(collected);
   }
   function pickup(star) {
     collected++;
-    if (star.secret) secretFound = true;
     const burst = add("descent-pickup");
     burst.style.left = star.x + "px";
     burst.style.top = star.y + "px";
@@ -193,13 +176,13 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
       }
     }
     const label = add("pickup-points", burst);
-    label.textContent = (star.secret ? t("secret") + " " : "") + "+" + STAR_POINTS;
+    label.textContent = (star.secret ? t("secret") + " " : "") + "+1 " + STAR_GLYPH;
     label.animate([
       { opacity: 1, translate: "-50% -100%" },
       { opacity: 1, offset: .48 },
       { opacity: 0, translate: reduced ? "-50% -100%" : "-50% calc(-100% - 24px)" }
     ], { duration: 720, easing: "ease-out" }).onfinish = () => burst.remove();
-    publish();
+    onStars(collected);
   }
 
   function walkSupport(center) {
@@ -223,7 +206,6 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
       const previousTime = time;
       time += dt;
       if (previousTime < TUTORIAL_HOLD_SECONDS && time >= TUTORIAL_HOLD_SECONDS) onTutorial(false);
-      if (Math.floor(time / 20) !== Math.floor(previousTime / 20)) publish();
     }
 
     protection = Math.max(0, protection - dt);
@@ -335,7 +317,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
   }
   spawnOnIntroDivider();
   stars.layout(surfaces, width, first, goal, x, y, true);
-  publish();
+  onStars(collected);
   function beginPlay() {
     cancelLaunch = null;
     onTutorial(true);
@@ -354,13 +336,13 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
   }
   return { press, release,
     restart() {
-      over = playing = false; checkpoint = first; time = 0; lap = 1;
-      collected = 0; secretFound = false;
+      over = playing = false; checkpoint = first; time = 0;
+      collected = 0;
       protection = 0;
       springs.reset(); drones.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
-      clearInput(); spawnOnIntroDivider(); stars.layout(surfaces, width, first, goal, x, y, true); publish();
+      clearInput(); spawnOnIntroDivider(); stars.layout(surfaces, width, first, goal, x, y, true); onStars(collected);
     },
     stop() {
       cancelLaunch?.();

@@ -18,6 +18,13 @@
 html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; overscroll-behavior:none; touch-action:none; user-select:none; }
 .descent-layer { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:9; }
 .descent-launch-arrow { position:absolute; top:0; left:0; z-index:5; pointer-events:none; }
+.descent-launch-fx { position:absolute; inset:0; z-index:3; pointer-events:none; color:var(--primary); }
+.descent-launch-fx i { position:absolute; display:block; }
+.launch-trail { width:18px; height:18px; margin:-9px; border-radius:50%; background:currentColor; opacity:0; }
+.launch-ring { width:32px; height:32px; margin:-16px; border:2px solid currentColor; border-radius:50%; }
+.launch-spark,.launch-ripple { height:3px; margin-top:-1.5px; border-radius:8px; background:currentColor; transform-origin:left center; }
+.launch-spark { width:12px; }
+.launch-ripple { width:min(90px,18vw); background:linear-gradient(90deg,transparent,currentColor); }
 .descent-active .magic-trigger svg, .descent-launched [data-launch-dot] { opacity:0; }
 .descent-launching :is(.descent-star,.descent-guide,.descent-pad) { visibility:hidden; }
 .descent-launching .descent-hud { opacity:0; pointer-events:none; }
@@ -115,4 +122,34 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-shot {
   aspect-ratio:1; translate:-50% -50%; border-radius:50%; border:2px solid #822e32;
   background:#ffb3a3; box-shadow:0 0 0 1px #fff1de,0 0 6px #db5e50;
+}
+
+.descent-active #about { position:relative; }
+.landing-tutorial {
+  position:absolute; z-index:2; left:55%; top:9px; translate:-50% 0;
+  display:flex; align-items:center; gap:8px; padding:6px 12px 7px;
+  white-space:nowrap; pointer-events:none; font-size:13px; font-weight:650;
+  color:var(--fg); background:var(--bg); border:1px solid var(--card-outline);
+  border-radius:13px; box-shadow:2px 3px var(--shadow);
+}
+.tutorial-keys { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; }
+.tutorial-keys kbd {
+  display:grid; place-items:center; width:18px; height:16px;
+  border:1px solid var(--card-outline); border-radius:4px; background:var(--surface);
+  box-shadow:0 1px var(--secondary); font:700 10px/1 system-ui,sans-serif;
+}
+.tutorial-keys kbd:first-child { grid-column:2; }
+.tutorial-keys kbd:nth-child(2) { grid-column:1; }
+.tutorial-objective { display:flex; align-items:center; gap:5px; padding-left:9px; border-left:1px solid var(--card-outline); }
+.touch-key { display:none; }
+@media (any-pointer:coarse),(max-width:640px) {
+  .landing-tutorial { top:3px; padding:3px 9px; gap:6px; }
+  .tutorial-keys { gap:2px; }
+  .tutorial-keys kbd { width:16px; height:12px; }
+  .keyboard-key { display:none; }
+  .touch-key { display:inline; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .landing-tutorial { animation:tutorial-arrives 260ms ease-out both; }
+  @keyframes tutorial-arrives { from { opacity:0; transform:translateY(4px); } }
 }

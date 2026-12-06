@@ -1,3 +1,4 @@
+import { useLanguage, LanguageProvider } from "@/language";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowUpRight, Github, Sun, Moon } from "lucide-react";
@@ -11,6 +12,7 @@ import { FortbonkDetails } from "@/components/fortbonk-details";
 import { Magic } from "./components/magic";
 
 function App() {
+  const { t, language, toggleLanguage } = useLanguage();
   usePageMotion();
   const [theme, setTheme] = useState(() => {
     try {
@@ -30,22 +32,27 @@ function App() {
   return (
     <>
       <header className="shell header">
-        <a className="wordmark" href="#home" aria-label="На главную">
+        <a className="wordmark" href="#home" aria-label={t("homeLink")}>
           rk<span>.</span>
         </a>
-        <nav aria-label="Основная навигация">
-          <a href="#about">Обо мне</a>
-          <a href="#projects">Проекты</a>
-          <a href="#interests">Вне кода</a>
+        <nav aria-label={t("navigation")}>
+          <a href="#about">{t("about")}</a>
+          <a href="#projects">{t("projects")}</a>
+          <a href="#interests">{t("beyondCode")}</a>
         </nav>
         <div className="header-right">
+          <button type="button" className="language-toggle" onClick={toggleLanguage}
+            lang={language === "ru" ? "en" : "ru"}
+            aria-label={language === "ru" ? "Switch to English" : "Переключить на русский"}>
+            {language === "ru" ? "EN" : "RU"}
+          </button>
           <Button
             variant="ghost"
             size="icon"
             aria-label={
               theme === "dark"
-                ? "Включить светлую тему"
-                : "Включить тёмную тему"
+                ? t("lightTheme")
+                : t("darkTheme")
             }
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           >
@@ -53,8 +60,7 @@ function App() {
               {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </span>
           </Button>
-          <a className="contact-nav" href="#contact">
-            Контакты <ArrowUpRight size={16} />
+          <a className="contact-nav" href="#contact">{t("contacts")} <ArrowUpRight size={16} />
           </a>
         </div>
       </header>
@@ -63,16 +69,15 @@ function App() {
           <div className="hero-grid">
             <div>
               <h1>
-                <span>Роман</span>
+                <span>{t("firstName")}</span>
                 <br />
-                <span data-ledge="name">Казачков</span>
+                <span data-ledge="name">{t("surname")}</span>
                 <span className="orange" data-launch-dot="">.</span>
               </h1>
-              <p className="hero-description">Студент и разработчик игр.</p>
+              <p className="hero-description">{t("intro")}</p>
               <div className="hero-actions">
                 <Button asChild>
-                  <a href="#projects">
-                    Мои проекты <ArrowUpRight size={18} />
+                  <a href="#projects">{t("myProjects")} <ArrowUpRight size={18} />
                   </a>
                 </Button>
                 <Magic />
@@ -90,43 +95,32 @@ function App() {
               {photo ? (
                 <img
                   src={`${import.meta.env.BASE_URL}portrait.jpg`}
-                  alt="Роман Казачков"
+                  alt={t("name")}
                   onError={() => setPhoto(false)}
                 />
               ) : (
                 <div
                   className="monogram"
-                  aria-label="Место для фотографии Романа"
+                  aria-label={t("portraitPlaceholder")}
                 >
-                  <span>РК</span>
-                  <small>ФОТО СКОРО ПОЯВИТСЯ</small>
+                  <span>{t("initials")}</span>
+                  <small>{t("photoSoon")}</small>
                 </div>
               )}
             </div>
           </div>
         </section>
         <section id="about" className="shell section about about-editorial">
-          <h2 data-ledge="about">Обо мне</h2>
-          <h3>
-            Изучаю новое. Пробую на практике<span className="orange">.</span>
+          <h2 data-ledge="about">{t("about")}</h2>
+          <h3>{t("aboutHeading")}<span className="orange">.</span>
           </h3>
-          <p>
-            Учусь на втором курсе математико-механического факультета СПбГУ по
-            направлению «Программная инженерия».
-          </p>
-          <p>
-            Интересуюсь программированием, искусственным интеллектом и дизайном
-            интерфейсов. Люблю изучать новые технологии, разбираться в сложных
-            задачах и создавать собственные проекты.
-          </p>
-          <p>
-            Для меня программирование прежде всего способ воплощать идеи в
-            жизнь.
-          </p>
+          <p>{t("education")}</p>
+          <p>{t("interests")}</p>
+          <p>{t("motivation")}</p>
         </section>
         <section id="projects" className="shell section">
           <div className="section-heading">
-            <h2>Проекты</h2>
+            <h2>{t("projects")}</h2>
           </div>
           <article className="game-project">
             <a
@@ -134,11 +128,11 @@ function App() {
               href={`${import.meta.env.BASE_URL}fortbonk.png`}
               target="_blank"
               rel="noreferrer"
-              aria-label="Открыть скриншот Fortbonk в полном размере (новая вкладка)"
+              aria-label={t("screenshotLink")}
             >
               <img
                 src={`${import.meta.env.BASE_URL}fortbonk.png`}
-                alt="Fortbonk: деревянная база с орудиями, вид от первого лица"
+                alt={t("screenshotAlt")}
                 loading="lazy"
                 width="2044"
                 height="1248"
@@ -148,26 +142,22 @@ function App() {
               <h3 data-ledge="fortbonk">
                 Fortbonk<span className="orange">.</span>
               </h3>
-              <p>
-                Делаю игру от первого лица, сочетающую survivors-like и tower
-                defense. Днём собираешь ресурсы и постепенно строишь базу, ночью
-                защищаешь её от волн врагов.
-              </p>
-              <ul className="project-chips" aria-label="Технологии проекта">
+              <p>{t("fortbonkIntro")}</p>
+              <ul className="project-chips" aria-label={t("tech")}>
                 <li>C++20</li>
                 <li>raylib</li>
               </ul>
               <div className="project-actions">
                 <Button
                   className="project-toggle project-primary"
-                  aria-label={projectDetails ? "Свернуть" : "Подробнее"}
+                  aria-label={projectDetails ? t("showLess") : t("showMore")}
                   aria-expanded={projectDetails}
                   aria-controls="fortbonk-details"
                   onClick={() => setProjectDetails(!projectDetails)}
                 >
                   <span className="toggle-label" aria-hidden="true">
-                    <span className="toggle-label-more">Подробнее</span>
-                    <span className="toggle-label-less">Свернуть</span>
+                    <span className="toggle-label-more">{t("showMore")}</span>
+                    <span className="toggle-label-less">{t("showLess")}</span>
                   </span>
                   <ArrowUpRight size={17} />
                 </Button>
@@ -188,50 +178,45 @@ function App() {
           <NullwiseProject />
         </section>
         <section id="interests" className="shell section interests">
-          <h2>Вне кода</h2>
+          <h2>{t("beyondCode")}</h2>
           <article className="powerlifting-card">
             <img
               data-ledge="gym" className="powerlifting-photo"
               src={`${import.meta.env.BASE_URL}powerlifting.png`}
-              alt="Роман выполняет становую тягу в тренажёрном зале"
+              alt={t("liftingAlt")}
               loading="lazy"
               width="1145"
               height="1374"
             />
             <div className="powerlifting-content">
-              <h3>
-                Пауэрлифтинг<span className="orange">.</span>
+              <h3>{t("lifting")}<span className="orange">.</span>
               </h3>
-              <p>
-                Вне программирования тренируюсь и улучшаю результаты в
-                троеборье. Разбираюсь в технике и биомеханике упражнений,
-                отслеживаю прогресс и ставлю новые цели.
-              </p>
+              <p>{t("liftingIntro")}</p>
               <dl className="lift-stats">
                 <div>
-                  <dt>Присед</dt>
+                  <dt>{t("squat")}</dt>
                   <dd>
-                    180 <span>кг</span>
+                    180 <span>{t("kg")}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt>Жим</dt>
+                  <dt>{t("bench")}</dt>
                   <dd>
-                    110 <span>кг</span>
+                    110 <span>{t("kg")}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt>Становая</dt>
+                  <dt>{t("deadlift")}</dt>
                   <dd>
-                    210 <span>кг</span>
+                    210 <span>{t("kg")}</span>
                   </dd>
                 </div>
               </dl>
               <div className="powerlifting-total">
                 <strong>
-                  500 <span>кг</span>
+                  500 <span>{t("kg")}</span>
                 </strong>
-                <span>Текущая сумма в троеборье</span>
+                <span>{t("total")}</span>
               </div>
             </div>
           </article>
@@ -239,14 +224,14 @@ function App() {
         <ContactSection />
       </main>
       <footer className="shell">
-        <span>© {new Date().getFullYear()} Казачков Роман Андреевич</span>
-        <a data-ledge="finish" href="#home">Наверх ↑</a>
+        <span>© {new Date().getFullYear()} {t("fullName")}</span>
+        <a data-ledge="finish" href="#home">{t("backToTop")}</a>
       </footer>
     </>
   );
 }
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <LanguageProvider><App /></LanguageProvider>
   </React.StrictMode>,
 );

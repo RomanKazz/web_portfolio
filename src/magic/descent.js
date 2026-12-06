@@ -10,13 +10,14 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger }) {
+export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger, onTutorial, t }) {
   const root = document.getElementById("root");
   const html = document.documentElement;
   const previousScroll = scrollY;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chapterKeys = { name: "gameHome", about: "about", gym: "beyondCode", contacts: "contacts", finish: "lap" };
   const chapters = course.filter(c => c.chapter).map(c => ({
-    label: c.chapter, el: root.querySelector(`[data-ledge="${c.id}"]`)
+    label: t(chapterKeys[c.id] || c.chapter), el: root.querySelector(`[data-ledge="${c.id}"]`)
   }));
   const start = root.querySelector('[data-ledge="name"]');
   const finish = root.querySelector('[data-ledge="finish"]');
@@ -111,6 +112,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger 
   }
   function press(id, action) {
     if (cancelLaunch || over || keys.has(id)) return;
+    if (!playing) onTutorial(false);
     if (action === "jump" && !held("jump")) buffer = .16;
     if (action === "drop" && ground && ground !== floor) {
       ground = null;
@@ -173,13 +175,13 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger 
     over = true;
     arrow?.classList.remove("is-visible");
     clearInput(); drones.reset();
-    onLose({ seconds: time.toFixed(1).replace(".", ","), score: collected * STAR_POINTS, collected, lap, secretFound });
+    onLose({ seconds: time, score: collected * STAR_POINTS, collected, lap, secretFound });
   }
   function pickup(star) {
     collected++;
     if (star.secret) secretFound = true;
     const label = add("descent-pickup");
-    label.textContent = (star.secret ? "Секрет! " : "") + "+" + STAR_POINTS;
+    label.textContent = (star.secret ? t("secret") + " " : "") + "+" + STAR_POINTS;
     label.style.left = star.x + "px";
     label.style.top = star.y + "px";
     label.animate([{ opacity: 1, translate: "-50% 0" },
@@ -313,18 +315,25 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger 
   measurePanels();
   const mark = root.querySelector("[data-launch-dot]");
   const icon = trigger?.querySelector("svg");
-  spawn(first, first.x + first.width - SIZE);
+  function spawnOnIntroDivider() {
+    const divider = surfaces.find(s => s.divider && s.node.id === "about" && s.offset === "Top");
+    checkpoint = divider || first;
+    spawn(checkpoint, checkpoint.x + checkpoint.width * .55);
+  }
+  spawnOnIntroDivider();
   stars.layout(surfaces, width, first, goal, x, y, true);
   publish();
   function beginPlay() {
     cancelLaunch = null;
-    camera = scrollY;
+    onTutorial(true);
+    camera = clamp(scrollY, Math.max(0, y + SIZE - innerHeight * .49), Math.max(0, y + SIZE - innerHeight * .33));
+    window.scrollTo({ top: camera, behavior: "instant" });
     render();
     frameId = requestAnimationFrame(frame);
   }
   if (!reduced && icon && mark) {
     cancelLaunch = launchFromButton({ root, layer, world, player, icon, mark, size: SIZE,
-      landing: { x: x + SIZE / 2, y: y + SIZE / 2 }, done: beginPlay });
+      landing: { x: x + SIZE / 2, y: y + SIZE / 2 }, onLand: () => onTutorial(true), done: beginPlay });
   }
   if (!cancelLaunch) {
     html.classList.add("descent-launched");
@@ -338,7 +347,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger 
       springs.reset(); drones.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
-      clearInput(); spawn(first); stars.layout(surfaces, width, first, goal, x, y, true); publish();
+      clearInput(); spawnOnIntroDivider(); stars.layout(surfaces, width, first, goal, x, y, true); publish();
     },
     stop() {
       cancelLaunch?.();

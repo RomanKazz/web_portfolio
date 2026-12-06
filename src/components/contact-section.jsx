@@ -1,3 +1,4 @@
+import { useLanguage } from "@/language";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 const email = "roman.kazachkov1@gmail.com";
 
 export function ContactSection() {
+  const { t } = useLanguage();
   const [copyState, setCopyState] = useState("idle");
   const [toast, setToast] = useState({ open: false, kind: "success" });
   const resetTimer = useRef(null);
@@ -42,14 +44,12 @@ export function ContactSection() {
     <>
       <section id="contact" className="contact-section">
         <div className="shell">
-          <h2 data-ledge="contacts">Контакты</h2>
-          <p className="contact-invitation">
-            Есть идея или вопрос? Напиши мне.
-          </p>
+          <h2 data-ledge="contacts">{t("contacts")}</h2>
+          <p className="contact-invitation">{t("invite")}</p>
           <div className="contact-actions">
             <Button asChild className="contact-telegram">
               <a href="https://t.me/loqieee" target="_blank" rel="noreferrer">
-                <Send size={18} /> Написать в Telegram{" "}
+                <Send size={18} /> {t("telegram")}{" "}
                 <ArrowUpRight size={17} />
               </a>
             </Button>
@@ -73,7 +73,7 @@ export function ContactSection() {
                     type="button"
                     onClick={copyEmail}
                     disabled={copyState === "copying"}
-                    aria-label="Скопировать email"
+                    aria-label={t("copyEmail")}
                   >
                     {copyState === "copied" ? (
                       <Check size={16} />
@@ -93,8 +93,8 @@ export function ContactSection() {
                       <CircleAlert size={14} />
                     )}
                     {toast.kind === "success"
-                      ? "Скопировано"
-                      : "Не удалось скопировать"}
+                      ? t("copied")
+                      : t("copyFailed")}
                   </span>
                 </span>
               </div>
@@ -110,8 +110,8 @@ export function ContactSection() {
       >
         {toast.open
           ? toast.kind === "success"
-            ? "Почта скопирована"
-            : "Не удалось скопировать. Выдели адрес и скопируй вручную."
+            ? t("emailCopied")
+            : t("copyManually")
           : ""}
       </span>
     </>

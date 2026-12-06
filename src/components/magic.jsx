@@ -1,3 +1,5 @@
+import { messages } from "../messages";
+import { useLanguage } from "@/language";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, LogOut, X } from "lucide-react";
@@ -18,6 +20,21 @@ async function readSession(signal) {
   return response.json();
 }
 
+const serverNotices = new Map(["loginSetup", "loginExpired", "loginCancelled", "loginFailed", "logoutFailed"]
+  .map(key => [messages[key][0], key]));
+
+function LandingTutorial() {
+  const { t } = useLanguage();
+  return createPortal(<div className="landing-tutorial" aria-hidden="true">
+    <span className="tutorial-keys">
+      {[["W","↑"],["A","←"],["S","↓"],["D","→"]].map(([key, direction]) =>
+        <kbd key={key}><span className="keyboard-key">{key}</span><span className="touch-key">{direction}</span></kbd>)}
+    </span>
+    <span>{t("move")}</span>
+    <span className="tutorial-objective">{t("collect")} <b className="descent-star-glyph">{STAR_GLYPH}</b></span>
+  </div>, document.getElementById("about"));
+}
+
 function Dialog({ children, close }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -32,6 +49,7 @@ function Dialog({ children, close }) {
 }
 
 function PersonalRecord({ score, token }) {
+  const { t } = useLanguage();
   const [best, setBest] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -49,17 +67,19 @@ function PersonalRecord({ score, token }) {
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [score, token, attempt]);
-  if (failed) return <p>Не удалось сохранить рекорд. <button className="record-retry" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p>;
-  return <p role="status">{best === null ? "Сохраняем результат…" : `Личный рекорд · ${best} очков`}</p>;
+  if (failed) return <p>{t("saveFailed")} <button className="record-retry" onClick={() => setAttempt(n => n + 1)}>{t("retry")}</button></p>;
+  return <p role="status">{best === null ? t("saving") : `${t("best")} ${best} ${t("points")}`}</p>;
 }
 
 export function Magic() {
+  const { language, t } = useLanguage();
   const [dialog, setDialog] = useState(false);
   const [session, setSession] = useState({});
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [course, setCourse] = useState(null);
   const [status, setStatus] = useState({});
+  const [tutorial, setTutorial] = useState(false);
   const [result, setResult] = useState(null);
   const button = useRef(null), engine = useRef(null), hud = useRef(null);
   const busy = useRef(false), arrow = useRef(null);
@@ -71,12 +91,12 @@ export function Magic() {
     readSession(controller.signal).then(data => {
         if (controller.signal.aborted) return;
         setSession(data);
-        setNotice(data.message || (data.authenticated ? "Вход выполнен. Нажми Magic, чтобы начать спуск." : ""));
+        setNotice(serverNotices.get(data.message) || data.message || (data.authenticated ? "signedIn" : ""));
         setDialog(!data.authenticated || Boolean(data.message));
         url.searchParams.delete("magic");
         history.replaceState(null, "", url.pathname + url.search + url.hash);
         button.current?.focus({ preventScroll: true });
-      }).catch(e => { if (e.name !== "AbortError") setNotice("Не удалось проверить вход. Нажми Magic ещё раз."); });
+      }).catch(e => { if (e.name !== "AbortError") setNotice("sessionFailed"); });
     return () => controller.abort();
   }, []);
 
@@ -98,13 +118,14 @@ export function Magic() {
         if (!response.ok) throw Error();
         setCourse(await response.json());
       }
-    } catch { setNotice("Не удалось загрузить уровень. Попробуй ещё раз."); }
+    } catch { setNotice("levelFailed"); }
     finally { setPending(false); busy.current = false; }
   }
 
   function exit() {
     setResult(null);
     setCourse(null);
+    setTutorial(false);
     setDialog(false);
     requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
   }
@@ -112,42 +133,46 @@ export function Magic() {
     if (!course) return;
     try {
       engine.current = startDescent(course, {
-        onStatus: setStatus, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
+        t, onTutorial: setTutorial, onStatus: setStatus, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
       });
       hud.current?.focus({ preventScroll: true });
     } catch (error) {
       console.error(error);
-      setNotice("Уровень не загрузился. Обнови страницу.");
+      setNotice("refresh");
       setCourse(null);
     }
     return () => { engine.current?.stop(); engine.current = null; };
-  }, [course]);
+  }, [course, t]);
 
   return <>
     <button ref={button} className="text-link magic-trigger" onClick={activate} disabled={pending}>
       Magic <ArrowUpRight size={14} />
     </button>
-    {notice && !dialog && <small className="magic-notice" role="status">{notice}</small>}
+    {notice && !dialog && <small className="magic-notice" role="status">{t(notice)}</small>}
     {createPortal(<>
       {dialog && <Dialog close={exit}>
-        <button className="magic-close" aria-label="Закрыть" onClick={exit}><X size={20}/></button>
-        <h2 id="magic-title">Побег из портфолио<span>.</span></h2>
-        <p>{notice || (session.configured === false ? "Вход через Яндекс пока не настроен." :
-          "Войди через Яндекс. Затем нажми Magic ещё раз, чтобы прыгать по словам и картинкам портфолио.")}</p>
-        {session.configured !== false && <a className="magic-primary" href={loginUrl}>Войти с Яндекс ID <ArrowUpRight size={16}/></a>}
+        <button className="magic-close" aria-label={t("close")} onClick={exit}><X size={20}/></button>
+        <h2 id="magic-title">{t("gameName")}<span>.</span></h2>
+        <p>{t(notice) || (session.configured === false ? t("loginUnavailable") :
+          t("loginHint"))}</p>
+        {session.configured !== false && <a className="magic-primary" href={loginUrl}>{t("signIn")} <ArrowUpRight size={16}/></a>}
       </Dialog>}
       {course && <>
-        <div className="descent-hud" ref={hud} tabIndex={-1} aria-label="Побег из портфолио">
+        {tutorial && <LandingTutorial />}
+        <span className="sr-only" role="status">{tutorial && <>
+          <span className="keyboard-key">{t("controlsHint")}</span><span className="touch-key">{t("touchHint")}</span>
+        </>}</span>
+        <div className="descent-hud" ref={hud} tabIndex={-1} aria-label={t("gameName")}>
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
-            <small>Сложность {status.threat || 1}/5</small></div>
-          <span className="descent-count" aria-label="Собрано звёзд"><b>{STAR_GLYPH}</b> {status.collected || 0}</span>
-          <span className="descent-count" title="Очки за звёзды">{status.score || 0} оч.</span>
+            <small>{t("difficulty")} {status.threat || 1}/5</small></div>
+          <span className="descent-count" aria-label={t("starsCollected")}><b>{STAR_GLYPH}</b> {status.collected || 0}</span>
+          <span className="descent-count" title={t("starScore")}>{status.score || 0} {t("pts")}</span>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
-            <button type="submit" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><LogOut size={15}/></button>
+            <button type="submit" aria-label={t("logOut")} title={t("logOut")}><LogOut size={15}/></button>
           </form>
-          <button onClick={exit} aria-label="Закончить игру и вернуться в портфолио" title="Закончить игру (Esc)"><X size={18}/></button>
+          <button onClick={exit} aria-label={t("exitGame")} title={t("exitShortcut")}><X size={18}/></button>
         </div>
         <span ref={arrow} className="descent-guide" aria-hidden="true">
           <svg viewBox="0 0 36 36" fill="none" stroke="#302b26" strokeLinejoin="round">
@@ -157,7 +182,7 @@ export function Magic() {
           <span className="descent-guide-star descent-star-glyph">{STAR_GLYPH}</span>
         </span>
         <div className="descent-pad">
-          {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowDown,"drop","Спуститься"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>
+          {[[ArrowLeft,"left",t("left")],[ArrowRight,"right",t("right")],[ArrowDown,"drop",t("drop")],[ArrowUp,"jump",t("jump")]].map(([Icon,key,label]) =>
             <button key={key} aria-label={label} data-control={key}
               onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); engine.current?.press(e.pointerId,key); }}
               onLostPointerCapture={e => engine.current?.release(e.pointerId)}><Icon size={20}/></button>)}
@@ -165,14 +190,13 @@ export function Magic() {
       </>}
       {result && <Dialog close={exit}>
         <ArrowDown className="magic-finish-icon"/>
-        <h2 id="magic-title">Попадание<span>!</span></h2>
-        <strong className="descent-final-score">{result.score} очков</strong>
-        <p>Собрано звёзд · {result.collected}<br/>
-          Время · {result.seconds} с · Круг {result.lap}
-          {result.secretFound && <><br/>Секрет «500 кг» найден</>}</p>
+        <h2 id="magic-title">{t("hit")}<span>!</span></h2>
+        <strong className="descent-final-score">{result.score} {t("points")}</strong>
+        <p>{t("collectedLabel")} {result.collected}<br/>{t("timeLabel")} {result.seconds.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {t("lapLabel")} {result.lap}
+          {result.secretFound && <><br/>{t("secretFound")}</>}</p>
         <PersonalRecord score={result.score} token={session.logoutToken}/>
-        <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>Ещё раз ↻</button>
-        <button className="magic-secondary" onClick={exit}>В портфолио</button>
+        <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>{t("playAgain")}</button>
+        <button className="magic-secondary" onClick={exit}>{t("portfolio")}</button>
       </Dialog>}
     </>, document.body)}
   </>;

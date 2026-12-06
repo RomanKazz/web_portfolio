@@ -3,7 +3,13 @@ const unit = n => Math.max(0, Math.min(1, n));
 const smooth = t => t * t * (3 - 2 * t);
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function launchFromButton({ root, layer, world, player, icon, mark, landing, size, done }) {
+const impactTime = 920;
+const airTime = 1320;
+const landingTime = impactTime + airTime;
+const duration = landingTime + 770;
+const easeCamera = t => t * t * t * (10 + t * (-15 + 6 * t));
+
+export function launchFromButton({ root, layer, world, player, icon, mark, landing, size, onLand, done }) {
   const range = document.createRange();
   range.selectNodeContents(mark);
   const rect = range.getBoundingClientRect();
@@ -24,9 +30,55 @@ export function launchFromButton({ root, layer, world, player, icon, mark, landi
   const angle = Math.atan2(targetY - fromY, targetX - fromX);
   const turn = angle * 180 / Math.PI + 45; // The button glyph already points northeast.
   const tip = source.width * .35;
-  const endScroll = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
-    Math.max(landing.y - innerHeight * .58, Math.min(startScroll, landing.y - innerHeight * .28))));
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  const frameScroll = (y, fraction) => Math.max(0, Math.min(maxScroll, y - innerHeight * fraction));
+  const impactScroll = Math.min(startScroll, frameScroll(targetY, .4));
+  const cameraSlack = Math.min(56, innerHeight * .08);
   const rootBox = root.getBoundingClientRect();
+  const rootTop = rootBox.top + startScroll;
+  const rise = Math.min(85, innerHeight * .1);
+  const drop = landing.y - targetY;
+  // Choose the initial lift from the desired apex, even on a tall mobile hero.
+  const lift = 2 * (rise + Math.sqrt(rise * Math.max(0, rise + drop)));
+  function arc(t) {
+    return { x: mix(targetX, landing.x, t), y: targetY - lift * t + (drop + lift) * t * t };
+  }
+  const effects = document.createElement("div");
+  effects.className = "descent-launch-fx";
+  world.append(effects);
+  function effect(className, x, y) {
+    const el = document.createElement("i");
+    el.className = className;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    effects.append(el);
+    return el;
+  }
+  const trail = Array.from({ length: 7 }, () => effect("launch-trail", 0, 0));
+  function impact() {
+    const ring = effect("launch-ring", targetX, targetY);
+    ring.animate([{ scale: ".2", opacity: .95 }, { scale: "2.3", opacity: 0 }],
+      { duration: 530, easing: "ease-out", fill: "forwards" });
+    for (let i = 0; i < 9; i++) {
+      const theta = i * 40 + 12;
+      const spark = effect("launch-spark", targetX, targetY);
+      spark.style.rotate = theta + "deg";
+      const distance = i % 2 ? 35 : 49;
+      spark.animate([{ transform: "translateX(5px) scaleX(.3)", opacity: 1 },
+        { transform: "translateX(" + distance + "px) scaleX(.6)", opacity: 0 }],
+        { duration: 420 + i % 3 * 80, easing: "ease-out", fill: "forwards" });
+    }
+  }
+  function ripple() {
+    for (const direction of [-1, 1]) {
+      const wave = effect("launch-ripple", landing.x, landing.y + size / 2);
+      wave.style.rotate = direction < 0 ? "180deg" : "0deg";
+      wave.animate([{ transform: "translateX(0) scaleX(.08)", opacity: 0 },
+        { transform: "translateX(9px) scaleX(.68)", opacity: .95, offset: .18 },
+        { transform: "translateX(59px) scaleX(1)", opacity: 0 }],
+        { duration: 630, easing: "ease-out", fill: "forwards" });
+    }
+  }
   const arrow = icon.cloneNode(true);
   arrow.classList.add("descent-launch-arrow");
   arrow.style.color = getComputedStyle(icon).color;
@@ -36,13 +88,14 @@ export function launchFromButton({ root, layer, world, player, icon, mark, landi
 
   const html = document.documentElement;
   html.classList.add("descent-launching");
-  root.style.transformOrigin = (targetX - rootBox.left) + "px " + (targetY - startScroll - rootBox.top) + "px";
+  let struck = false, landed = false;
   player.style.transformOrigin = "center";
   let frame;
   function clean() {
     cancelAnimationFrame(frame);
     window.removeEventListener("resize", finish);
     arrow.remove();
+    effects.remove();
     for (const el of [root, layer, player]) {
       el.style.removeProperty("transform-origin");
       el.style.removeProperty("transform");
@@ -59,13 +112,22 @@ export function launchFromButton({ root, layer, world, player, icon, mark, landi
   const began = performance.now();
   function draw(now) {
     const ms = now - began;
-    const flight = unit((ms - 90) / 410);
-    const jump = unit((ms - 500) / 570);
-    const settle = unit((ms - 1070) / 240);
-    const zoom = 1 + .2 * smooth(unit(ms / 540)) * (1 - smooth(unit((ms - 720) / 670)));
-    const camera = mix(startScroll, endScroll, smooth(unit(ms / 720)));
+    const flight = unit((ms - 190) / (impactTime - 190));
+    const jump = unit((ms - impactTime) / airTime);
+    const settle = unit((ms - landingTime) / 500);
+    const focus = easeCamera(jump);
+    const zoom = 1 + .52 * easeCamera(unit(ms / 1130))
+      * (1 - easeCamera(unit((ms - 1390) / (duration - 1390))));
+    const focusX = mix(targetX, landing.x, focus);
+    const { x: cx, y: cy } = arc(jump);
+    const focusY = mix(targetY, cy, smooth(unit(jump * 3)));
+    // Start tracking only as the falling ball crosses the camera's resting band.
+    const overflow = Math.max(0, cy + size / 2 - innerHeight * .44 - impactScroll);
+    const follow = overflow < cameraSlack ? overflow ** 2 / (2 * cameraSlack) : overflow - cameraSlack / 2;
+    const camera = Math.min(maxScroll, mix(startScroll, impactScroll, easeCamera(unit(ms / impactTime))) + follow * focus);
     if (Math.abs(scrollY - camera) > .5) window.scrollTo({ top: camera, behavior: "instant" });
-    layer.style.transformOrigin = targetX + "px " + (targetY - scrollY) + "px";
+    root.style.transformOrigin = (focusX - rootBox.left) + "px " + (focusY - rootTop) + "px";
+    layer.style.transformOrigin = focusX + "px " + (focusY - scrollY) + "px";
     root.style.transform = layer.style.transform = 'scale(' + zoom + ')';
     world.style.transform = 'translateY(' + -scrollY + 'px)';
 
@@ -74,18 +136,28 @@ export function launchFromButton({ root, layer, world, player, icon, mark, landi
     const ax = mix(fromX, targetX - Math.cos(angle) * tip, travel);
     const ay = mix(fromY, targetY - Math.sin(angle) * tip, travel);
     arrow.style.transform = `translate(${ax - source.width / 2}px,${ay - scrollY - source.height / 2}px) rotate(${turn * aim}deg)`;
-    arrow.style.opacity = 1 - smooth(unit((ms - 500) / 120));
+    arrow.style.opacity = 1 - smooth(unit((ms - impactTime) / 160));
 
-    const hit = ms >= 500;
-    if (hit) html.classList.add("descent-launched");
-    player.style.opacity = hit ? "1" : "0";
-    const cx = mix(targetX, landing.x, jump);
-    const cy = mix(targetY, landing.y, jump) - 4 * jump * (1 - jump) * (size * 2.4);
-    const growth = mix(diameter / size, 1, smooth(unit(jump * 1.9)));
-    const squash = .13 * Math.sin(Math.PI * settle);
-    player.style.transform = `translate(${cx - size / 2}px,${cy - size / 2 + squash * size / 2}px) scale(${growth * (1 + squash)},${growth * (1 - squash)})`;
-    player.style.setProperty("--eye-opacity", smooth(unit((ms - 605) / 185)));
-    if (ms < 1390) frame = requestAnimationFrame(draw);
+    if (!struck && ms >= impactTime) {
+      struck = true;
+      html.classList.add("descent-launched");
+      impact();
+    }
+    if (!landed && ms >= landingTime) { landed = true; ripple(); onLand(); }
+    player.style.opacity = struck ? "1" : "0";
+    const growth = mix(diameter / size, 1, smooth(unit(jump * 2.5)));
+    const squash = .24 * Math.sin(settle * Math.PI * 3) * (1 - settle) ** 2;
+    const bounce = 12 * Math.sin(Math.PI * unit((settle - .23) / .77));
+    player.style.transform = `translate(${cx - size / 2}px,${cy - size / 2 - bounce + squash * size / 2}px) scale(${growth * (1 + squash)},${growth * (1 - squash)})`;
+    player.style.setProperty("--eye-opacity", smooth(unit((ms - impactTime - 100) / 240)));
+    trail.forEach((el, i) => {
+      const t = unit((ms - impactTime - (i + 1) * 22) / airTime);
+      const p = arc(t);
+      const taper = 1 - i / trail.length;
+      el.style.transform = `translate(${p.x}px,${p.y}px) scale(${(.3 + taper * .65) * growth})`;
+      el.style.opacity = .42 * taper * Math.sin(Math.PI * t);
+    });
+    if (ms < duration) frame = requestAnimationFrame(draw);
     else finish();
   }
   window.addEventListener("resize", finish, { once: true });

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/language";
 import { ArrowUpRight, Instagram, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -5,39 +6,40 @@ const covers = [
   {
     className: "nullwise-video-cubes",
     src: "nullwise-cubes.png",
-    views: "6,8 млн",
-    alt: "Обложка видео «Кубы считают π?»",
+    views: "cubeViews",
+    alt: "cubeAlt",
   },
   {
     className: "nullwise-video-galton",
     src: "nullwise-galton.png",
-    views: "2,7 млн",
-    alt: "Обложка видео «Доска Гальтона»",
+    views: "galtonViews",
+    alt: "galtonAlt",
   },
   {
     className: "nullwise-video-knight",
     src: "nullwise-knight.png",
-    views: "1,9 млн",
-    alt: "Обложка видео «Обход конём: вся доска?»",
+    views: "knightViews",
+    alt: "knightAlt",
   },
 ];
 
 export function NullwiseProject() {
+  const { t } = useLanguage();
   return (
     <article className="game-project nullwise-project">
-      <div className="nullwise-gallery" aria-label="Примеры видео nullwise">
+      <div className="nullwise-gallery" aria-label={t("examples")}>
         {covers.map(({ className, src, alt, views }) => (
           <div className={`nullwise-video ${className}`} key={className}>
             <img
               src={`${import.meta.env.BASE_URL}${src}`}
-              alt={alt}
+              alt={t(alt)}
               loading="lazy"
               width="941"
               height="1672"
             />
-            <div className="nullwise-views" aria-label={`${views} просмотров`}>
+            <div className="nullwise-views" aria-label={`${t(views)} ${t("views")}`}>
               <Eye size={15} aria-hidden="true" />
-              <span>{views}</span>
+              <span>{t(views)}</span>
             </div>
           </div>
         ))}
@@ -46,33 +48,31 @@ export function NullwiseProject() {
         <h3 data-ledge="nullwise">
           nullwise<span className="orange">.</span>
         </h3>
-        <p>
-          Экспериментальный контент-проект о математике. Создавал видео с
-          помощью <strong>Manim</strong>, <strong>Fish Audio</strong> и{" "}
-          <strong>ИИ-агентов</strong>. Монтаж и финальную сборку делал в{" "}
+        <p>{t("nullwiseIntro")} <strong>Manim</strong>, <strong>Fish Audio</strong> {t("and")}{" "}
+          <strong>{t("aiAgents")}</strong>{t("editing")}{" "}
           <strong>After Effects</strong>.
         </p>
         <div className="nullwise-results">
-          <span className="nullwise-results-label">За месяц</span>
+          <span className="nullwise-results-label">{t("firstMonth")}</span>
           <dl className="nullwise-stats">
             <div>
-              <dt>просмотров</dt>
+              <dt>{t("views")}</dt>
               <dd>20M+</dd>
             </div>
             <div>
-              <dt>подписчиков</dt>
+              <dt>{t("subscribers")}</dt>
               <dd data-star="subscribers">20K+</dd>
             </div>
             <div>
-              <dt>платформы</dt>
+              <dt>{t("platforms")}</dt>
               <dd>3</dd>
             </div>
           </dl>
         </div>
-        <ul className="project-chips" aria-label="Инструменты проекта">
+        <ul className="project-chips" aria-label={t("tools")}>
           <li>Manim</li>
           <li>Fish Audio</li>
-          <li>ИИ-агенты</li>
+          <li>{t("aiTag")}</li>
           <li>After Effects</li>
         </ul>
         <div className="project-actions">

@@ -89,7 +89,11 @@ export function createStars(world, arrow) {
     const ahead = fresh.filter(s => s.y >= y - 48 && Math.hypot(s.x - x, s.y - y) > 100);
     const near = ahead.filter(s => s.y < y + (opening ? 360 : Math.max(innerHeight * 1.35, 550)) &&
       (!opening || Math.abs(s.x - x) < 260));
-    const pool = near.length ? near : ahead.length ? ahead : fresh.length ? fresh : spots;
+    const candidates = near.length ? near : ahead.length ? ahead : fresh.length ? fresh : spots;
+    // Leave the strip below the starting rail clear while the controls are visible.
+    const clearOfHint = opening ? candidates.filter(s =>
+      Math.abs(s.x - x) > 154 || s.y < y - MARGIN || s.y > y + 96) : candidates;
+    const pool = clearOfHint.length ? clearOfHint : candidates;
     show(pool[Math.floor(Math.random() * pool.length)]);
   }
 

@@ -23,15 +23,18 @@ async function readSession(signal) {
 const serverNotices = new Map(["loginSetup", "loginExpired", "loginCancelled", "loginFailed", "logoutFailed"]
   .map(key => [messages[key][0], key]));
 
-function LandingTutorial() {
+function LandingTutorial({ visible }) {
   const { t } = useLanguage();
-  return createPortal(<div className="landing-tutorial" aria-hidden="true">
+  return createPortal(<div className="landing-tutorial" data-visible={visible} aria-hidden="true">
     <span className="tutorial-keys">
       {[["W","↑"],["A","←"],["S","↓"],["D","→"]].map(([key, direction]) =>
         <kbd key={key}><span className="keyboard-key">{key}</span><span className="touch-key">{direction}</span></kbd>)}
     </span>
     <span>{t("move")}</span>
-    <span className="tutorial-objective">{t("collect")} <b className="descent-star-glyph">{STAR_GLYPH}</b></span>
+    <span className="tutorial-objectives">
+      <span>{t("collect")} <b className="descent-star-glyph">{STAR_GLYPH}</b></span>
+      <span>{t("dodge")} <i className="tutorial-shot" /></span>
+    </span>
   </div>, document.getElementById("about"));
 }
 
@@ -158,7 +161,7 @@ export function Magic() {
         {session.configured !== false && <a className="magic-primary" href={loginUrl}>{t("signIn")} <ArrowUpRight size={16}/></a>}
       </Dialog>}
       {course && <>
-        {tutorial && <LandingTutorial />}
+        <LandingTutorial visible={tutorial} />
         <span className="sr-only" role="status">{tutorial && <>
           <span className="keyboard-key">{t("controlsHint")}</span><span className="touch-key">{t("touchHint")}</span>
         </>}</span>

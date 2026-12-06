@@ -6,6 +6,7 @@ import { createDrones } from "./drones";
 
 const SIZE = 24, STEP = 1 / 120;
 const STAR_POINTS = 100;
+const TUTORIAL_HOLD_SECONDS = 3;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "drop", KeyS: "drop" };
@@ -112,7 +113,6 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
   }
   function press(id, action) {
     if (cancelLaunch || over || keys.has(id)) return;
-    if (!playing) onTutorial(false);
     if (action === "jump" && !held("jump")) buffer = .16;
     if (action === "drop" && ground && ground !== floor) {
       ground = null;
@@ -173,6 +173,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
 
   function lose() {
     over = true;
+    onTutorial(false);
     arrow?.classList.remove("is-visible");
     clearInput(); drones.reset();
     onLose({ seconds: time, score: collected * STAR_POINTS, collected, lap, secretFound });
@@ -208,9 +209,10 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
     landingAge += dt;
     if (over) { springs.tick(dt, ground); return; }
     if (playing) {
-      const previousLevel = Math.floor(time / 20);
+      const previousTime = time;
       time += dt;
-      if (Math.floor(time / 20) !== previousLevel) publish();
+      if (previousTime < TUTORIAL_HOLD_SECONDS && time >= TUTORIAL_HOLD_SECONDS) onTutorial(false);
+      if (Math.floor(time / 20) !== Math.floor(previousTime / 20)) publish();
     }
 
     protection = Math.max(0, protection - dt);

@@ -1,7 +1,7 @@
 // Read the painted page in document coordinates. Text ranges preserve wrapping
 // and inline markup without inserting spans or changing browser layout.
 const solid = "a, button, img, .portrait, .nullwise-video, .project-chips li, .powerlifting-total strong";
-const excluded = '[hidden], [aria-hidden="true"], .sr-only, script, style, svg';
+const excluded = '[data-launch-dot], [hidden], [aria-hidden="true"], .sr-only, script, style, svg';
 
 export function measurePlatforms(root) {
   const surfaces = [];

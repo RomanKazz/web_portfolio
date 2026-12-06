@@ -66,7 +66,7 @@ function App() {
                 <span>Роман</span>
                 <br />
                 <span data-ledge="name">Казачков</span>
-                <span className="orange">.</span>
+                <span className="orange" data-launch-dot="">.</span>
               </h1>
               <p className="hero-description">Студент и разработчик игр.</p>
               <div className="hero-actions">

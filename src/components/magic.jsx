@@ -112,7 +112,7 @@ export function Magic() {
     if (!course) return;
     try {
       engine.current = startDescent(course, {
-        onStatus: setStatus, onLose: setResult, onExit: exit, arrow: arrow.current,
+        onStatus: setStatus, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
       });
       hud.current?.focus({ preventScroll: true });
     } catch (error) {

@@ -1,3 +1,4 @@
+import { launchFromButton } from "./launch";
 import { measurePlatforms } from "./platforms";
 import { createSprings } from "./springs";
 import { createStars } from "./stars";
@@ -9,7 +10,7 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
+export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger }) {
   const root = document.getElementById("root");
   const html = document.documentElement;
   const previousScroll = scrollY;
@@ -28,6 +29,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   let x, y, vx = 0, vy = 0, camera = previousScroll;
   let time = 0, facing = 1, grace = 0, buffer = 0, lap = 1;
   let squash = 0, squashSpeed = 0, playing = false, over = false, dirty = false;
+  let cancelLaunch = null;
   let landingAge = 1, reboundHeight = 0;
   let collected = 0, secretFound = false;
   let protection = 0;
@@ -96,9 +98,9 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     lastStatus = key;
     onStatus({ chapter, threat, lap, score: collected * STAR_POINTS, collected });
   }
-  function spawn(surface) {
+  function spawn(surface, center = surface.x + surface.width * .35) {
     ground = surface;
-    x = clamp(surface.x + surface.width * .35 - SIZE / 2, 0, width - SIZE);
+    x = clamp(center - SIZE / 2, 0, width - SIZE);
     y = topAt(surface, x + SIZE / 2) - SIZE;
     vx = vy = squash = squashSpeed = buffer = 0;
     grace = .1; landingAge = 1;
@@ -108,7 +110,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     clearInput(); spawn(checkpoint); publish();
   }
   function press(id, action) {
-    if (over || keys.has(id)) return;
+    if (cancelLaunch || over || keys.has(id)) return;
     if (action === "jump" && !held("jump")) buffer = .16;
     if (action === "drop" && ground && ground !== floor) {
       ground = null;
@@ -309,8 +311,25 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   ui.forEach(el => panelObserver.observe(el));
   window.addEventListener("resize", measurePanels, options);
   measurePanels();
-  spawn(first); stars.layout(surfaces, width, first, goal, x, y, true); publish(); render();
-  frameId = requestAnimationFrame(frame);
+  const mark = root.querySelector("[data-launch-dot]");
+  const icon = trigger?.querySelector("svg");
+  spawn(first, first.x + first.width - SIZE);
+  stars.layout(surfaces, width, first, goal, x, y, true);
+  publish();
+  function beginPlay() {
+    cancelLaunch = null;
+    camera = scrollY;
+    render();
+    frameId = requestAnimationFrame(frame);
+  }
+  if (!reduced && icon && mark) {
+    cancelLaunch = launchFromButton({ root, layer, world, player, icon, mark, size: SIZE,
+      landing: { x: x + SIZE / 2, y: y + SIZE / 2 }, done: beginPlay });
+  }
+  if (!cancelLaunch) {
+    html.classList.add("descent-launched");
+    beginPlay();
+  }
   return { press, release,
     restart() {
       over = playing = false; checkpoint = first; time = 0; lap = 1;
@@ -322,9 +341,10 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
       clearInput(); spawn(first); stars.layout(surfaces, width, first, goal, x, y, true); publish();
     },
     stop() {
+      cancelLaunch?.();
       cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); panelObserver.disconnect(); springs.stop();
       layer.remove(); root.inert = wasInert;
-      html.classList.remove("descent-active");
+      html.classList.remove("descent-active", "descent-launched");
       window.scrollTo({ top: previousScroll, behavior: "instant" });
     }
   };

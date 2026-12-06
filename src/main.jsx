@@ -211,7 +211,7 @@ function App() {
                 <div>
                   <dt>Присед</dt>
                   <dd>
-                    170 <span>кг</span>
+                    180 <span>кг</span>
                   </dd>
                 </div>
                 <div>
@@ -229,7 +229,7 @@ function App() {
               </dl>
               <div className="powerlifting-total">
                 <strong>
-                  490 <span>кг</span>
+                  500 <span>кг</span>
                 </strong>
                 <span>Текущая сумма в троеборье</span>
               </div>

@@ -48,8 +48,13 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-hud button { padding:5px; }
 .descent-hud form { display:flex; margin:0; }
 .descent-readout small { font-size:11px; color:var(--secondary); }
-.descent-guide { display:inline-block; color:var(--primary); font-style:normal; line-height:1; }
-.descent-guide[hidden] { display:inline-block; visibility:hidden; }
+.descent-guide {
+  position:fixed; z-index:10; translate:-50% -50%; pointer-events:none;
+  width:30px; height:30px; display:grid; place-items:center; border-radius:50%;
+  background:var(--bg); border:1px solid var(--card-outline); color:var(--primary);
+}
+.descent-guide[hidden] { display:none; }
+.descent-guide svg { stroke-width:3; }
 .descent-help { bottom:max(18px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); background:var(--bg); color:var(--fg); border:1px solid var(--card-outline); padding:7px 12px; border-radius:20px; font-size:13px; white-space:nowrap; }
 .descent-pad { display:none; }
 @media (any-pointer:coarse),(max-width:640px) {

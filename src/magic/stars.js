@@ -1,6 +1,40 @@
 // The star has a 25px glyph. Reserve space for its shadow and for the travel
 // of spring-loaded words and headings, even when they are currently at rest.
 const MARGIN = 19;
+const EDGE = 23;
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+// Intersect the ray from the player to the star with the inset viewport.
+// Slide along its perimeter if the HUD or touch buttons occupy that spot.
+function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
+  const px = clamp(playerX, EDGE + 1, width - EDGE - 1);
+  const py = clamp(playerY, EDGE + 1, height - EDGE - 1);
+  const dx = x - px, dy = y - py;
+  if (!dx && !dy) { arrow.hidden = true; return; }
+  const tx = dx ? ((dx > 0 ? width - EDGE : EDGE) - px) / dx : Infinity;
+  const ty = dy ? ((dy > 0 ? height - EDGE : EDGE) - py) / dy : Infinity;
+  const t = Math.min(tx, ty);
+  const targetX = px + t * dx, targetY = py + t * dy;
+  let bestX = targetX, bestY = targetY, distance = Infinity;
+  function consider(cx, cy) {
+    if (cx < EDGE || cx > width - EDGE || cy < EDGE || cy > height - EDGE) return;
+    const d = (cx - targetX) ** 2 + (cy - targetY) ** 2;
+    if (d >= distance || panels.some(r => cx > r.left - MARGIN && cx < r.right + MARGIN &&
+      cy > r.top - MARGIN && cy < r.bottom + MARGIN)) return;
+    distance = d; bestX = cx; bestY = cy;
+  }
+  for (const ey of [EDGE, height - EDGE]) {
+    consider(targetX, ey);
+    for (const r of panels) { consider(r.left - MARGIN, ey); consider(r.right + MARGIN, ey); }
+  }
+  for (const ex of [EDGE, width - EDGE]) {
+    consider(ex, targetY);
+    for (const r of panels) { consider(ex, r.top - MARGIN); consider(ex, r.bottom + MARGIN); }
+  }
+  arrow.style.left = bestX + "px";
+  arrow.style.top = bestY + "px";
+  arrow.style.rotate = Math.atan2(dy, dx) + "rad";
+}
 
 function findSpots(surfaces, width, first, goal) {
   const obstacles = surfaces.map(({ bounds, motion }) => ({
@@ -8,18 +42,19 @@ function findSpots(surfaces, width, first, goal) {
   }));
   const spots = [];
   for (const surface of surfaces) {
-    if (surface.motion || surface.y < first.y - 10 || surface.y >= goal.y - 16) continue;
+    const secret = surface.node.matches?.(".powerlifting-total strong") === true;
+    if ((surface.motion && !secret) || surface.y < first.y - 10 || surface.y >= goal.y - 16) continue;
     const fractions = surface.width > 100 ? [.18, .5, .82] : [.5];
     for (const fraction of fractions) {
       const x = surface.x + surface.width * fraction;
       if (x < MARGIN || x > width - MARGIN) continue;
-      const top = surface.y + surface.width * fraction * surface.slope;
+      const top = (surface.motion ? surface.motion.baseY - 36 : surface.y) + surface.width * fraction * surface.slope;
       // Each candidate is within a normal jump from its supporting ledge.
       for (const lift of [38, 55, 72]) {
         const y = top - lift;
         if (y < MARGIN || obstacles.some(r => x + MARGIN > r.left && x - MARGIN < r.right &&
             y + MARGIN > r.top && y - MARGIN < r.bottom)) continue;
-        spots.push({ x, y, surface, fraction, lift, secret: surface.node.matches?.(".powerlifting-total strong") === true });
+        spots.push({ x, y, surface, fraction, lift, secret });
       }
     }
   }
@@ -69,7 +104,7 @@ export function createStars(world, arrow) {
       onPickup(active);
       select(x, y);
     },
-    guide(scroll, width, height, panels) {
+    guide(scroll, width, height, panels, playerX, playerY) {
       if (!active) { if (arrow) arrow.hidden = true; return; }
       const { x } = active, y = active.y - scroll;
       const covered = panels.some(r => x + MARGIN > r.left && x - MARGIN < r.right &&
@@ -78,7 +113,7 @@ export function createStars(world, arrow) {
       el.hidden = covered;
       if (arrow) {
         arrow.hidden = visible;
-        if (!visible) arrow.style.rotate = Math.atan2(y - height / 2, x - width / 2) + "rad";
+        if (!visible) placeGuide(arrow, x, y, playerX, playerY, width, height, panels);
       }
     },
   };

@@ -172,6 +172,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
 
   function lose() {
     over = true;
+    if (arrow) arrow.hidden = true;
     clearInput(); drones.reset();
     onLose({ seconds: time.toFixed(1).replace(".", ","), score: collected * STAR_POINTS, collected, lap, secretFound });
   }
@@ -279,7 +280,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   function render() {
     world.style.transform = `translateY(${-scrollY}px)`;
     springs.paint();
-    if (!over) stars.guide(scrollY, width, innerHeight, panels);
+    if (!over) stars.guide(scrollY, width, innerHeight, panels, x + SIZE / 2, y + SIZE / 2 - scrollY);
     player.classList.toggle("is-protected", protection > 0);
     const s = reduced ? 0 : clamp(squash, -.22, .31);
     // The small visual rebound never locks out the next jump or drop.

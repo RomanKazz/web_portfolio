@@ -32,6 +32,16 @@ export function measurePlatforms(root) {
     if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded)) return;
     if (!node.getClientRects().length && getComputedStyle(node).display !== "contents") return;
     if (getComputedStyle(node).visibility === "hidden") return;
+    if (node.matches("header, main section, footer")) {
+      const box = bounds(node.getBoundingClientRect()), style = getComputedStyle(node);
+      for (const side of ["Top", "Bottom"]) {
+        const thickness = parseFloat(style["border" + side + "Width"]);
+        if (!thickness) continue;
+        const y = side === "Top" ? box.top : box.bottom - thickness;
+        surfaces.push({ node, offset: side, divider: true, x: box.left, y,
+          width: box.right - box.left, slope: 0, bounds: { ...box, top: y, bottom: y + thickness } });
+      }
+    }
     if (node.matches(solid)) {
       const rect = node.getBoundingClientRect();
       if (!rect.width || !rect.height) return;

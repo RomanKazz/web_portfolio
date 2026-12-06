@@ -33,7 +33,7 @@ export function createSprings(world, reduced) {
   if (hiddenInk) CSS.highlights.set("descent-ink", hiddenInk);
 
   function engage(surface) {
-    if (!surface?.node) return;
+    if (!surface?.node || surface.divider) return;
     let spring = active.get(surface);
     if (!spring) {
       const el = surface.node;
@@ -58,7 +58,7 @@ export function createSprings(world, reduced) {
       const moving = [];
       const rates = new Map();
       for (const surface of surfaces) {
-        const heading = surface.node.parentElement?.closest("section h2");
+        const heading = surface.node.matches?.(".powerlifting-total strong") ? surface.node : surface.node.parentElement?.closest("section h2");
         if (!heading) continue;
         const spring = engage(surface);
         if (!spring) continue;

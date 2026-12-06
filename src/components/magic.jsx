@@ -140,7 +140,7 @@ export function Magic() {
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
             <small>Сложность {status.threat || 1}/5</small></div>
-          <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0} <i ref={arrow} className="descent-guide" aria-hidden="true" hidden>➜</i></span>
+          <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0}</span>
           <span className="descent-count" title="Очки за звёзды">{status.score || 0} оч.</span>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
@@ -148,6 +148,7 @@ export function Magic() {
           </form>
           <button onClick={exit} aria-label="Закончить игру и вернуться в портфолио" title="Закончить игру (Esc)"><X size={18}/></button>
         </div>
+        <span ref={arrow} className="descent-guide" aria-hidden="true" hidden><ArrowRight size={18}/></span>
         <div className="descent-help" role="status">{status.note}</div>
         <div className="descent-pad">
           {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowDown,"drop","Спуститься"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>

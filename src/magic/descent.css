@@ -100,7 +100,31 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
   -webkit-text-stroke:1px #795021; paint-order:stroke fill;
   filter:drop-shadow(0 1px 1px #75451e88);
 }
-.descent-pickup {
+.descent-pickup { z-index:5; }
+.pickup-flash,.pickup-spark { position:absolute; left:0; top:0; translate:-50% -50%; }
+.pickup-flash { animation:pickup-flash 360ms ease-out forwards; }
+.pickup-spark {
+  width:5px; height:5px; border-radius:2px; background:#ffbe46;
+  box-shadow:0 0 0 1px #795021; rotate:var(--angle);
+  animation:pickup-scatter 480ms cubic-bezier(.15,.63,.32,1) forwards;
+}
+@keyframes pickup-flash {
+  40% { transform:scale(1.45) rotate(20deg); }
+  to { transform:scale(.3) rotate(45deg); opacity:0; }
+}
+@keyframes pickup-scatter {
+  from { transform:translateX(5px) scale(1); }
+  35% { opacity:1; }
+  to { transform:translateX(var(--reach)) scale(.4); opacity:0; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .descent-count[data-picked] { animation:pickup-count 340ms ease-out; }
+  @keyframes pickup-count {
+    38% { transform:scale(1.2); color:var(--fg); }
+  }
+}
+.pickup-points {
+  position:absolute; left:0; top:-10px; white-space:nowrap;
   font-size:14px; font-weight:800; white-space:nowrap; z-index:5;
   padding:2px 6px; border-radius:5px; background:var(--bg); color:var(--fg);
 }

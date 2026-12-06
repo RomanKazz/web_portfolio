@@ -169,7 +169,7 @@ export function Magic() {
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
             <small>{t("difficulty")} {status.threat || 1}/5</small></div>
-          <span className="descent-count" aria-label={t("starsCollected")}><b>{STAR_GLYPH}</b> {status.collected || 0}</span>
+          <span key={status.collected || 0} className="descent-count" data-picked={status.collected ? "" : undefined} aria-label={t("starsCollected")}><b>{STAR_GLYPH}</b> {status.collected || 0}</span>
           <span className="descent-count" title={t("starScore")}>{status.score || 0} {t("pts")}</span>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>

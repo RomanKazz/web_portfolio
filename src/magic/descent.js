@@ -1,7 +1,7 @@
 import { launchFromButton } from "./launch";
 import { measurePlatforms } from "./platforms";
 import { createSprings } from "./springs";
-import { createStars } from "./stars";
+import { createStars, STAR_GLYPH } from "./stars";
 import { createDrones } from "./drones";
 
 const SIZE = 24, STEP = 1 / 120;
@@ -181,13 +181,24 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow, trigger,
   function pickup(star) {
     collected++;
     if (star.secret) secretFound = true;
-    const label = add("descent-pickup");
+    const burst = add("descent-pickup");
+    burst.style.left = star.x + "px";
+    burst.style.top = star.y + "px";
+    if (!reduced) {
+      add("pickup-flash descent-star-glyph", burst).textContent = STAR_GLYPH;
+      for (let i = 0; i < 6; i++) {
+        const spark = add("pickup-spark", burst);
+        spark.style.setProperty("--angle", (i * 60 + 15) + "deg");
+        spark.style.setProperty("--reach", (i % 2 ? 31 : 43) + "px");
+      }
+    }
+    const label = add("pickup-points", burst);
     label.textContent = (star.secret ? t("secret") + " " : "") + "+" + STAR_POINTS;
-    label.style.left = star.x + "px";
-    label.style.top = star.y + "px";
-    label.animate([{ opacity: 1, translate: "-50% 0" },
-      { opacity: 0, translate: reduced ? "-50% 0" : "-50% -18px" }],
-      { duration: 650 }).onfinish = () => label.remove();
+    label.animate([
+      { opacity: 1, translate: "-50% -100%" },
+      { opacity: 1, offset: .48 },
+      { opacity: 0, translate: reduced ? "-50% -100%" : "-50% calc(-100% - 24px)" }
+    ], { duration: 720, easing: "ease-out" }).onfinish = () => burst.remove();
     publish();
   }
 

@@ -1,0 +1,45 @@
+// Read the painted page in document coordinates. Text ranges preserve wrapping
+// and inline markup without inserting spans or changing browser layout.
+const solid = "a, button, img, .portrait, .nullwise-video, .project-chips li, .powerlifting-total strong";
+const excluded = '[hidden], [aria-hidden="true"], .sr-only, script, style, svg';
+
+export function measurePlatforms(root) {
+  const surfaces = [];
+  const range = document.createRange();
+  const context = document.createElement("canvas").getContext("2d");
+  const offsetX = window.scrollX, offsetY = window.scrollY;
+  function visit(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!node.textContent.trim()) return;
+      const style = getComputedStyle(node.parentElement);
+      context.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(" ");
+      for (const match of node.data.matchAll(/\S+/gu)) {
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const ink = context.measureText(match[0]);
+        for (const rect of range.getClientRects()) {
+          if (!rect.width || !rect.height) continue;
+          const inset = Math.max(0, (ink.fontBoundingBoxAscent ?? ink.actualBoundingBoxAscent) - ink.actualBoundingBoxAscent);
+          surfaces.push({ node, offset: match.index, x: rect.left + offsetX, y: rect.top + offsetY + inset, width: rect.width, slope: 0 });
+        }
+      }
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded)) return;
+    if (!node.getClientRects().length && getComputedStyle(node).display !== "contents") return;
+    if (getComputedStyle(node).visibility === "hidden") return;
+    if (node.matches(solid)) {
+      const rect = node.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform === "none" ? undefined : getComputedStyle(node).transform);
+      // Recover the two endpoints of the rotated top edge from its bounding box.
+      surfaces.push({ node, x: rect.left + offsetX - Math.min(0, matrix.c * node.offsetHeight),
+        y: rect.top + offsetY - Math.min(0, matrix.b * node.offsetWidth),
+        width: matrix.a * node.offsetWidth, slope: matrix.b / matrix.a });
+      return;
+    }
+    node.childNodes.forEach(visit);
+  }
+  visit(root);
+  return surfaces;
+}

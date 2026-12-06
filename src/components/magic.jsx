@@ -62,7 +62,6 @@ export function Magic() {
     if (mirror) { setDialog(true); return; }
     busy.current = true;
     setPending(true);
-    setNotice("");
     try {
       const auth = await readSession();
       setSession(auth);
@@ -105,21 +104,21 @@ export function Magic() {
     <button ref={button} className="text-link magic-trigger" onClick={activate} disabled={pending}>
       Magic <ArrowUpRight size={14} />
     </button>
-    {notice && !dialog && !course && <small className="magic-notice" role="status">{notice}</small>}
+    {notice && !dialog && <small className="magic-notice" role="status">{notice}</small>}
     {createPortal(<>
       {dialog && <Dialog close={exit}>
         <button className="magic-close" aria-label="Закрыть" onClick={exit}><X size={20}/></button>
         <h2 id="magic-title">Побег из портфолио<span>.</span></h2>
         <p>{notice || (session.configured === false ? "Вход через Яндекс пока не настроен." :
-          "Войди через Яндекс. Затем нажми Magic ещё раз, и страница превратится в уровень.")}</p>
+          "Войди через Яндекс. Затем нажми Magic ещё раз, чтобы прыгать по словам и картинкам портфолио.")}</p>
         {session.configured !== false && <a className="magic-primary" href={loginUrl}>Войти с Яндекс ID <ArrowUpRight size={16}/></a>}
       </Dialog>}
       {course && <>
         <div className="descent-hud" ref={hud} tabIndex={-1} aria-label="Побег из портфолио">
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
-            <progress aria-label="Пройденные платформы" value={status.index || 0} max={course.length-1}/></div>
-          <span className="descent-count">{(status.index || 0)+1} / {course.length}</span>
+            <progress aria-label="Пройдено до выхода" value={status.percent || 0} max={100}/></div>
+          <span className="descent-count">{status.percent || 0}%</span>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
             <button type="submit" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><LogOut size={15}/></button>
@@ -128,7 +127,7 @@ export function Magic() {
         </div>
         <div className="descent-help" role="status">{status.note}</div>
         <div className="descent-pad">
-          {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>
+          {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowDown,"drop","Спуститься"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>
             <button key={key} aria-label={label} data-control={key}
               onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); engine.current?.press(e.pointerId,key); }}
               onLostPointerCapture={e => engine.current?.release(e.pointerId)}><Icon size={20}/></button>)}
@@ -138,7 +137,7 @@ export function Magic() {
         <ArrowDown className="magic-finish-icon"/>
         <h2 id="magic-title">Побег удался<span>!</span></h2>
         <p>{result.seconds} с в пути · Падений: {result.falls}</p>
-        <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus(); }}>Ещё раз ↻</button>
+        <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>Ещё раз ↻</button>
         <button className="magic-secondary" onClick={exit}>В портфолио</button>
       </Dialog>}
     </>, document.body)}

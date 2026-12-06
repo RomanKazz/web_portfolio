@@ -71,7 +71,7 @@ function App() {
               <p className="hero-description">Студент и разработчик игр.</p>
               <div className="hero-actions">
                 <Button asChild>
-                  <a data-ledge="projects" href="#projects">
+                  <a href="#projects">
                     Мои проекты <ArrowUpRight size={18} />
                   </a>
                 </Button>
@@ -86,7 +86,7 @@ function App() {
                 </a>
               </div>
             </div>
-            <div className="portrait" data-ledge="portrait">
+            <div className="portrait">
               {photo ? (
                 <img
                   src={`${import.meta.env.BASE_URL}portrait.jpg`}
@@ -130,7 +130,7 @@ function App() {
           </div>
           <article className="game-project">
             <a
-              data-ledge="game" className="game-preview"
+              className="game-preview"
               href={`${import.meta.env.BASE_URL}fortbonk.png`}
               target="_blank"
               rel="noreferrer"
@@ -154,8 +154,8 @@ function App() {
                 защищаешь её от волн врагов.
               </p>
               <ul className="project-chips" aria-label="Технологии проекта">
-                <li data-ledge="cpp">C++20</li>
-                <li data-ledge="raylib">raylib</li>
+                <li>C++20</li>
+                <li>raylib</li>
               </ul>
               <div className="project-actions">
                 <Button
@@ -216,7 +216,7 @@ function App() {
                 </div>
                 <div>
                   <dt>Жим</dt>
-                  <dd data-ledge="bench">
+                  <dd>
                     110 <span>кг</span>
                   </dd>
                 </div>
@@ -228,7 +228,7 @@ function App() {
                 </div>
               </dl>
               <div className="powerlifting-total">
-                <strong data-ledge="total">
+                <strong>
                   490 <span>кг</span>
                 </strong>
                 <span>Текущая сумма в троеборье</span>

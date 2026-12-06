@@ -42,7 +42,7 @@ export function usePageMotion() {
             observer.unobserve(element);
             revealed.add(element);
             // Keyboard navigation must never wait for a decorative reveal.
-            if (element.contains(document.activeElement)) continue;
+            if (document.documentElement.classList.contains("descent-active") || element.contains(document.activeElement)) continue;
             const animation = element.animate(
               [
                 { opacity: 0, translate: "0 14px" },

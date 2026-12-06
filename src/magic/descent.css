@@ -51,11 +51,13 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-readout small { font-size:11px; color:var(--secondary); }
 .descent-guide {
   position:fixed; z-index:10; translate:-50% -50%; pointer-events:none;
-  width:36px; height:36px; rotate:var(--pin-turn,0rad);
+  width:var(--guide-size); height:var(--guide-size); rotate:var(--pin-turn,0rad);
 }
 .descent-guide[hidden] { display:none; }
 .descent-guide svg { width:100%; height:100%; display:block; }
-.descent-guide-star { transform-origin:18px 14.5px; rotate:calc(0rad - var(--pin-turn,0rad)); }
+.descent-guide-star {
+  position:absolute; left:50%; top:40%; translate:-50% -50%; rotate:calc(0rad - var(--pin-turn,0rad));
+}
 .descent-pad { display:none; }
 @media (any-pointer:coarse),(max-width:640px) {
   .descent-pad { display:flex; gap:12px; bottom:calc(13px + env(safe-area-inset-bottom)); left:14px; right:14px; pointer-events:none; }
@@ -64,8 +66,9 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 }
 
 .descent-star,.descent-pickup { position:absolute; pointer-events:none; }
-.descent-star {
-  translate:-50% -50%; font:900 25px/1 system-ui,sans-serif; color:#ffbe46;
+.descent-star { translate:-50% -50%; }
+.descent-star-glyph {
+  font:900 25px/1 system-ui,sans-serif; color:#ffbe46;
   -webkit-text-stroke:1px #795021; paint-order:stroke fill;
   filter:drop-shadow(0 1px 1px #75451e88);
 }

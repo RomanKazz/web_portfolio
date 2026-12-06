@@ -1,7 +1,10 @@
 // The star has a 25px glyph. Reserve space for its shadow and for the travel
 // of spring-loaded words and headings, even when they are currently at rest.
 const MARGIN = 19;
-const EDGE = 23;
+const GUIDE_SIZE = 65;
+const EDGE = Math.ceil(GUIDE_SIZE / 2) + 16;
+const PANEL_GAP = Math.ceil(GUIDE_SIZE / 2) + 8;
+export const STAR_GLYPH = "✦";
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 // Intersect the ray from the player to the star with the inset viewport.
@@ -19,17 +22,17 @@ function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
   function consider(cx, cy) {
     if (cx < EDGE || cx > width - EDGE || cy < EDGE || cy > height - EDGE) return;
     const d = (cx - targetX) ** 2 + (cy - targetY) ** 2;
-    if (d >= distance || panels.some(r => cx > r.left - MARGIN && cx < r.right + MARGIN &&
-      cy > r.top - MARGIN && cy < r.bottom + MARGIN)) return;
+    if (d >= distance || panels.some(r => cx > r.left - PANEL_GAP && cx < r.right + PANEL_GAP &&
+      cy > r.top - PANEL_GAP && cy < r.bottom + PANEL_GAP)) return;
     distance = d; bestX = cx; bestY = cy;
   }
   for (const ey of [EDGE, height - EDGE]) {
     consider(targetX, ey);
-    for (const r of panels) { consider(r.left - MARGIN, ey); consider(r.right + MARGIN, ey); }
+    for (const r of panels) { consider(r.left - PANEL_GAP, ey); consider(r.right + PANEL_GAP, ey); }
   }
   for (const ex of [EDGE, width - EDGE]) {
     consider(ex, targetY);
-    for (const r of panels) { consider(ex, r.top - MARGIN); consider(ex, r.bottom + MARGIN); }
+    for (const r of panels) { consider(ex, r.top - PANEL_GAP); consider(ex, r.bottom + PANEL_GAP); }
   }
   arrow.style.left = bestX + "px";
   arrow.style.top = bestY + "px";
@@ -64,8 +67,9 @@ function findSpots(surfaces, width, first, goal) {
 
 export function createStars(world, arrow) {
   const el = document.createElement("span");
-  el.className = "descent-star";
-  el.textContent = "✦";
+  el.className = "descent-star descent-star-glyph";
+  el.textContent = STAR_GLYPH;
+  arrow?.style.setProperty("--guide-size", GUIDE_SIZE + "px");
   world.append(el);
   let spots = [], active = null;
   const recent = [];

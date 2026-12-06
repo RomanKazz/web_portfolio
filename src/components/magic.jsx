@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, LogOut, X } from "lucide-react";
+import { STAR_GLYPH } from "../magic/stars";
 import { startDescent } from "../magic/descent";
 import "../magic/descent.css";
 
@@ -140,7 +141,7 @@ export function Magic() {
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
             <small>Сложность {status.threat || 1}/5</small></div>
-          <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0}</span>
+          <span className="descent-count" aria-label="Собрано звёзд"><b>{STAR_GLYPH}</b> {status.collected || 0}</span>
           <span className="descent-count" title="Очки за звёзды">{status.score || 0} оч.</span>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
@@ -152,9 +153,8 @@ export function Magic() {
           <svg viewBox="0 0 36 36" fill="none" stroke="#302b26" strokeLinejoin="round">
             <path d="M18 34 Q17 34 16 32.7 L7.7 22 A13 13 0 1 1 28.3 22 L20 32.7 Q19 34 18 34Z"
               fill="#fff4dc" strokeWidth="2.6"/>
-            <path className="descent-guide-star" d="M18 6.7 20.2 11.8 25.7 12.3 21.5 16 22.7 21.4 18 18.6 13.3 21.4 14.5 16 10.3 12.3 15.8 11.8Z"
-              fill="#ffca28" strokeWidth="1.8"/>
           </svg>
+          <span className="descent-guide-star descent-star-glyph">{STAR_GLYPH}</span>
         </span>
         <div className="descent-pad">
           {[[ArrowLeft,"left","Влево"],[ArrowRight,"right","Вправо"],[ArrowDown,"drop","Спуститься"],[ArrowUp,"jump","Прыжок"]].map(([Icon,key,label]) =>

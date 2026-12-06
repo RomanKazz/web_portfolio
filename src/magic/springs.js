@@ -14,7 +14,8 @@ function liftWord(surface, world, hiddenInk) {
   copy.className = "descent-word";
   copy.textContent = word;
   for (const prop of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch",
-    "fontKerning", "letterSpacing", "textTransform", "color"]) copy.style[prop] = style[prop];
+    "fontKerning", "letterSpacing", "textTransform"]) copy.style[prop] = style[prop];
+  copy.style.setProperty("--word-ink", style.color);
   copy.style.lineHeight = rect.height + "px";
   world.append(copy);
   const ink = document.createRange();
@@ -63,6 +64,7 @@ export function createSprings(world, reduced) {
       engage(support);
       for (const [surface, s] of active) {
         const loaded = surface === support;
+        if (surface.node.nodeType === Node.TEXT_NODE) s.element.classList.toggle("is-loaded", loaded);
         const target = loaded ? 4 : 0;
         if (reduced) {
           if (loaded) s.depth = target;

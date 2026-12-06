@@ -67,7 +67,7 @@ export function createSprings(world, reduced) {
         if (!spring) continue;
         spring.pinned = true;
         if (isCover) {
-          surface.motion = { baseY: surface.y, rate: 2.2, travelY: -52, delay: coverIndex * .75, dy: 0 };
+          surface.motion = { baseY: surface.y, rate: 2.2, travelY: -156, delay: coverIndex * .75, dy: 0 };
           coverIndex++;
         } else {
           if (!rates.has(group)) rates.set(group, 1.5 + rates.size * .18);

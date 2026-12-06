@@ -1,0 +1,74 @@
+// Animate the struck word in the overlay. Its original range still determines
+// wrapping and collision geometry, even in a paragraph with inline formatting.
+function liftWord(surface, world, hiddenInk) {
+  const { node, offset } = surface;
+  const word = node.data.slice(offset).match(/^\S+/u)[0];
+  const range = document.createRange();
+  range.setStart(node, offset);
+  range.setEnd(node, offset + word.length);
+  const rects = range.getClientRects();
+  if (rects.length !== 1) return null;
+
+  const rect = rects[0], style = getComputedStyle(node.parentElement);
+  const copy = document.createElement("span");
+  copy.className = "descent-word";
+  copy.textContent = word;
+  for (const prop of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch",
+    "fontKerning", "letterSpacing", "textTransform", "color"]) copy.style[prop] = style[prop];
+  copy.style.lineHeight = rect.height + "px";
+  world.append(copy);
+  const ink = document.createRange();
+  ink.selectNodeContents(copy);
+  const origin = world.getBoundingClientRect(), glyphs = ink.getBoundingClientRect();
+  copy.style.left = rect.left + scrollX - (glyphs.left - origin.left) + "px";
+  copy.style.top = rect.top + scrollY - (glyphs.top - origin.top) + "px";
+  hiddenInk.add(range);
+  return { element: copy, restore() { hiddenInk.delete(range); copy.remove(); } };
+}
+
+export function createSprings(world, reduced) {
+  const active = new Map();
+  const hiddenInk = window.Highlight && CSS.highlights ? new Highlight() : null;
+  if (hiddenInk) CSS.highlights.set("descent-ink", hiddenInk);
+
+  function strike(surface, impulse) {
+    if (reduced || !surface?.node) return;
+    let spring = active.get(surface);
+    if (!spring) {
+      const el = surface.node;
+      const isText = el.nodeType === Node.TEXT_NODE;
+      const visual = isText ? hiddenInk && liftWord(surface, world, hiddenInk) : { element: el };
+      if (!visual) return;
+      const original = visual.element.style.translate;
+      spring = { ...visual, original, depth: 0, speed: 0 };
+      active.set(surface, spring);
+    }
+    spring.speed += impulse;
+  }
+
+  function clear(surface, spring) {
+    if (spring.restore) spring.restore();
+    else spring.element.style.translate = spring.original;
+    active.delete(surface);
+  }
+
+  return {
+    strike,
+    depth: surface => active.get(surface)?.depth ?? 0,
+    tick(dt) {
+      for (const [surface, s] of active) {
+        s.speed -= (690 * s.depth + 20 * s.speed) * dt;
+        s.depth += s.speed * dt;
+        if (Math.abs(s.depth) < .07 && Math.abs(s.speed) < 1) clear(surface, s);
+      }
+    },
+    paint() {
+      for (const s of active.values()) s.element.style.translate = `0 ${s.depth.toFixed(2)}px`;
+    },
+    reset() { for (const [surface, s] of active) clear(surface, s); },
+    stop() {
+      this.reset();
+      if (hiddenInk) CSS.highlights.delete("descent-ink");
+    }
+  };
+}

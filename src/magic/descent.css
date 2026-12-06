@@ -18,6 +18,8 @@
 html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; overscroll-behavior:none; touch-action:none; user-select:none; }
 .descent-layer { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:9; }
 .descent-world,.descent-dot,.descent-dust { position:absolute; top:0; left:0; }
+::highlight(descent-ink) { color:transparent; text-shadow:none; }
+.descent-word { position:absolute; white-space:pre; pointer-events:none; }
 .descent-dot { top:0; left:0; width:24px; height:24px; border:2px solid #251f19; border-radius:50%; background:var(--primary); transform-origin:center bottom; z-index:4; box-shadow:inset -2px -3px #251f1928; }
 .descent-dot::after { content:""; position:absolute; top:5px; right:4px; width:3px; height:5px; background:#251f19; box-shadow:-5px 0 #251f19; border-radius:50%; }
 .descent-dust { width:4px; height:4px; border-radius:50%; background:var(--primary); z-index:4; }

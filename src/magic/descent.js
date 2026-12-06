@@ -1,4 +1,5 @@
 import { measurePlatforms } from "./platforms";
+import { createSprings } from "./springs";
 
 const SIZE = 24, STEP = 1 / 120;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
@@ -24,6 +25,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   let x, y, vx = 0, vy = 0, camera = previousScroll;
   let time = 0, falls = 0, facing = 1, grace = 0, buffer = 0, furthest = 0;
   let squash = 0, squashSpeed = 0, playing = false, won = false, dirty = false;
+  let landingAge = 1, reboundHeight = 0;
   let lastStatus = "", frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
@@ -31,7 +33,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   const topAt = (s, center) => s.y + clamp(center - s.x, 0, s.width) * s.slope;
   const under = s => x + SIZE - 3 > s.x && x + 3 < s.x + s.width;
   const controls = matchMedia("(pointer: coarse)").matches
-    ? "↑ прыгнуть · ↓ спуститься · финиш у «Наверх»" : "← → или A/D · пробел прыгнуть · ↓ спуститься · финиш у «Наверх»";
+    ? "Держи ↑ для серии прыжков · ↓ спуститься · финиш у «Наверх»" : "← → или A/D · держи пробел для прыжков · ↓ спуститься · финиш у «Наверх»";
 
   function measure() {
     const oldWidth = width, oldHeight = height;
@@ -73,6 +75,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     return el;
   }
   const player = add("descent-dot");
+  const springs = createSprings(world, reduced);
   html.classList.add("descent-active");
   const wasInert = root.inert;
   root.inert = true;
@@ -89,11 +92,11 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     x = clamp(surface.x + surface.width * .35 - SIZE / 2, 0, width - SIZE);
     y = topAt(surface, x + SIZE / 2) - SIZE;
     vx = vy = squash = squashSpeed = buffer = 0;
-    grace = .1;
+    grace = .1; landingAge = 1;
   }
   function press(id, action) {
     if (won || keys.has(id)) return;
-    if (action === "jump" && !held("jump")) buffer = .14;
+    if (action === "jump" && !held("jump")) buffer = .16;
     if (action === "drop" && ground && ground !== floor) {
       ground = null;
       y += 3; vy = 100; grace = buffer = 0;
@@ -131,10 +134,13 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   }
   function land(surface, top) {
     ground = surface;
+    landingAge = 0; reboundHeight = 0;
     y = top - SIZE;
     if (vy > 110) {
-      const impact = clamp(vy / 670, .12, 1);
-      squashSpeed = 7 * impact;
+      const impact = clamp(vy / 720, .16, 1);
+      springs.strike(surface, 48 + 170 * impact);
+      reboundHeight = 8 * impact * impact;
+      squashSpeed = 3 + 7 * impact;
       particles(impact);
     }
     vy = 0;
@@ -151,12 +157,15 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   }
 
   function tick(dt) {
+    landingAge += dt;
+    springs.tick(dt);
     if (won) return;
     if (playing) time += dt;
-    grace = ground ? .105 : Math.max(0, grace - dt);
-    if (grace && buffer) {
-      vy = held("jump") ? -515 : -340;
-      ground = null; buffer = grace = 0; squash = -.17;
+    grace = ground ? .115 : Math.max(0, grace - dt);
+    if ((grace && buffer) || (ground && held("jump"))) {
+      springs.strike(ground, -72);
+      vy = held("jump") ? -540 : -370;
+      ground = null; buffer = grace = 0; squash = -.16; squashSpeed = 0;
     }
     buffer = Math.max(0, buffer - dt);
     const dir = Number(held("right")) - Number(held("left"));
@@ -168,7 +177,11 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     if (ground) y = topAt(ground, x + SIZE / 2) - SIZE;
     else {
       const bottom = y + SIZE;
-      vy += (vy < 0 && !held("jump") ? 2530 : 1470) * dt;
+      // Releasing early cuts the jump; a short window near the apex makes steering easier.
+      let gravity = 1620;
+      if (vy < 0 && !held("jump")) gravity = 2850;
+      else if (held("jump") && Math.abs(vy) < 90) gravity = 1050;
+      vy += gravity * dt;
       y += vy * dt;
       if (vy >= 0) {
         let hit = null, nearest = Infinity;
@@ -186,20 +199,29 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
         }
       }
     }
-    squashSpeed += (-260 * squash - 17 * squashSpeed) * dt; squash += squashSpeed * dt;
+    const stretch = ground ? 0 : -.12 * Math.min(Math.abs(vy) / 530, 1);
+    squashSpeed += (330 * (stretch - squash) - 17 * squashSpeed) * dt;
+    squash += squashSpeed * dt;
   }
   function render() {
     world.style.transform = `translateY(${-scrollY}px)`;
-    const s = reduced ? 0 : clamp(squash, -.2, .26);
-    player.style.transform = `translate(${x}px,${y}px) scale(${facing * (1 + s)},${1 - s})`;
+    springs.paint();
+    const s = reduced ? 0 : clamp(squash, -.22, .31);
+    // The small visual rebound never locks out the next jump or drop.
+    const phase = clamp((landingAge - .07) / .16, 0, 1);
+    const hop = ground && !reduced ? 4 * reboundHeight * phase * (1 - phase) : 0;
+    player.style.transform = `translate(${x}px,${y + springs.depth(ground) - hop}px) scale(${facing * (1 + s)},${1 - s})`;
   }
   function frame(now) {
-    if (dirty) { dirty = false; measure(); }
+    if (dirty) { dirty = false; springs.reset(); measure(); }
     const dt = Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
     accumulator += dt;
     while (accumulator >= STEP) { tick(STEP); accumulator -= STEP; }
-    const target = clamp(y + SIZE - innerHeight * .42, 0, Math.max(0, height - innerHeight));
+    // A little camera slack keeps short hops from shaking the whole page.
+    const feet = y + SIZE;
+    const target = clamp(clamp(camera, feet - innerHeight * .49, feet - innerHeight * .33),
+      0, Math.max(0, height - innerHeight));
     camera += (target - camera) * (1 - Math.exp(-7 * dt));
     window.scrollTo({ top: camera, behavior: "instant" });
     render();
@@ -210,10 +232,10 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   return { press, release,
     restart() {
       won = playing = false; checkpoint = first; falls = time = furthest = 0;
-      clearInput(); spawn(first); publish();
+      clearInput(); springs.reset(); spawn(first); publish();
     },
     stop() {
-      cancelAnimationFrame(frameId); controller.abort(); observer.disconnect();
+      cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); springs.stop();
       layer.remove(); root.inert = wasInert;
       html.classList.remove("descent-active");
       window.scrollTo({ top: previousScroll, behavior: "instant" });

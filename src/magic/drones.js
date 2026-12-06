@@ -1,5 +1,6 @@
-const INITIAL_SPEED = 420, TOP_SPEED = 1160, SHOT_RADIUS = 5.5;
-const SPEED_RAMP_SECONDS = 100;
+const INITIAL_SPEED = 420, TOP_SPEED = 1160, SHOT_RADIUS = 8.25;
+const SPEED_RAMP_SECONDS = 115;
+const PLAYER_HIT_RADIUS = 7.5;
 const edges = ["right", "bottom", "left", "top"];
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
@@ -44,7 +45,7 @@ export function createDrones(add, reduced) {
       const wallY = shot.dy ? ((shot.dy > 0 ? bottom : SHOT_RADIUS) - shot.y) / shot.dy : Infinity;
       const step = Math.min(remaining, wallX, wallY);
       const nearest = clamp((x - shot.x) * shot.dx + (y - shot.y) * shot.dy, 0, step);
-      if (!protectedPlayer && Math.hypot(shot.x + nearest * shot.dx - x, shot.y + nearest * shot.dy - y) < 13) return true;
+      if (!protectedPlayer && Math.hypot(shot.x + nearest * shot.dx - x, shot.y + nearest * shot.dy - y) < PLAYER_HIT_RADIUS + SHOT_RADIUS) return true;
       shot.x += step * shot.dx; shot.y += step * shot.dy;
       if (wallX <= step) { shot.x = shot.dx > 0 ? right : SHOT_RADIUS; shot.dx *= -1; }
       if (wallY <= step) { shot.y = shot.dy > 0 ? bottom : SHOT_RADIUS; shot.dy *= -1; }
@@ -80,6 +81,7 @@ export function createDrones(add, reduced) {
         const angle = Math.atan2(y - originY, x - originX);
         const shot = { el: add("descent-shot"), x: originX, y: originY,
           dx: Math.cos(angle), dy: Math.sin(angle), speed: INITIAL_SPEED };
+        shot.el.style.width = SHOT_RADIUS * 2 + "px";
         position(shot.el, shot.x, shot.y);
         shots.push(shot);
         d.fired = true;

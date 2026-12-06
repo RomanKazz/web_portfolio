@@ -18,6 +18,7 @@
 html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; overscroll-behavior:none; touch-action:none; user-select:none; }
 .descent-layer { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:9; }
 .descent-sky { position:absolute; inset:0; isolation:isolate; }
+.descent-active .nullwise-video { transition:none; }
 .descent-world,.descent-dot,.descent-dust { position:absolute; top:0; left:0; }
 ::highlight(descent-ink) { color:transparent; text-shadow:none; }
 .descent-word {
@@ -108,6 +109,6 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
   border-radius:2px 2px 5px 5px; background:#ff8c7e;
 }
 .descent-shot {
-  width:11px; height:11px; margin:-5.5px; border-radius:50%; border:2px solid #822e32;
+  aspect-ratio:1; translate:-50% -50%; border-radius:50%; border:2px solid #822e32;
   background:#ffb3a3; box-shadow:0 0 0 1px #fff1de,0 0 6px #db5e50;
 }

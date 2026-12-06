@@ -57,15 +57,22 @@ export function createSprings(world, reduced) {
     prepareTerrain(surfaces) {
       const moving = [];
       const rates = new Map();
+      let coverIndex = 0;
       for (const surface of surfaces) {
         const isTotal = surface.node.matches?.(".powerlifting-total strong");
+        const isCover = surface.node.matches?.(".nullwise-video");
         const group = isTotal ? surface.node : surface.node.parentElement?.closest("section h2");
-        if (!group) continue;
+        if (!group && !isCover) continue;
         const spring = engage(surface);
         if (!spring) continue;
         spring.pinned = true;
-        if (!rates.has(group)) rates.set(group, 1.5 + rates.size * .18);
-        surface.motion = { baseY: surface.y, rate: rates.get(group), travelY: isTotal ? 144 : -36, dy: 0 };
+        if (isCover) {
+          surface.motion = { baseY: surface.y, rate: 2.2, travelY: -52, delay: coverIndex * .75, dy: 0 };
+          coverIndex++;
+        } else {
+          if (!rates.has(group)) rates.set(group, 1.5 + rates.size * .18);
+          surface.motion = { baseY: surface.y, rate: rates.get(group), travelY: isTotal ? 144 : -36, delay: 0, dy: 0 };
+        }
         moving.push(surface);
       }
       return moving;

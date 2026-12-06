@@ -58,13 +58,14 @@ export function createSprings(world, reduced) {
       const moving = [];
       const rates = new Map();
       for (const surface of surfaces) {
-        const heading = surface.node.matches?.(".powerlifting-total strong") ? surface.node : surface.node.parentElement?.closest("section h2");
-        if (!heading) continue;
+        const isTotal = surface.node.matches?.(".powerlifting-total strong");
+        const group = isTotal ? surface.node : surface.node.parentElement?.closest("section h2");
+        if (!group) continue;
         const spring = engage(surface);
         if (!spring) continue;
         spring.pinned = true;
-        if (!rates.has(heading)) rates.set(heading, 1.5 + rates.size * .18);
-        surface.motion = { baseY: surface.y, rate: rates.get(heading), dy: 0 };
+        if (!rates.has(group)) rates.set(group, 1.5 + rates.size * .18);
+        surface.motion = { baseY: surface.y, rate: rates.get(group), travelY: isTotal ? 36 : -36, dy: 0 };
         moving.push(surface);
       }
       return moving;

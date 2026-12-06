@@ -219,7 +219,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     for (const surface of moving) {
       const m = surface.motion;
       const phase = (1 - Math.cos(time * m.rate)) / 2;
-      const nextY = m.baseY - phase * 36;
+      const nextY = m.baseY + phase * m.travelY;
       m.dy = nextY - surface.y;
       surface.y = nextY;
     }

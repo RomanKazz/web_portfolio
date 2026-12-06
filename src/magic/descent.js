@@ -156,10 +156,23 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     publish();
   }
 
+  function walkSupport(center) {
+    if (center >= ground.x && center <= ground.x + ground.width) return ground;
+    // Two words on the same line can have slightly different ink heights.
+    const edge = topAt(ground, center);
+    let next = under(ground) ? ground : null;
+    let distance = next ? Math.abs(center - clamp(center, ground.x, ground.x + ground.width)) : Infinity;
+    for (const surface of surfaces) {
+      if (surface === ground || !under(surface) || Math.abs(topAt(surface, center) - edge) > 6) continue;
+      const gap = Math.abs(center - clamp(center, surface.x, surface.x + surface.width));
+      if (gap < distance) { next = surface; distance = gap; }
+    }
+    return next;
+  }
+
   function tick(dt) {
     landingAge += dt;
-    springs.tick(dt);
-    if (won) return;
+    if (won) { springs.tick(dt, ground); return; }
     if (playing) time += dt;
     grace = ground ? .115 : Math.max(0, grace - dt);
     if ((grace && buffer) || (ground && held("jump"))) {
@@ -173,7 +186,11 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     const accel = ground ? 3000 : 2100;
     vx += clamp(dir * 385 - vx, -accel * dt, accel * dt);
     x = clamp(x + vx * dt, 0, width - SIZE);
-    if (ground && !under(ground)) ground = null;
+    if (ground && vx) {
+      const next = walkSupport(x + SIZE / 2);
+      if (!next) ground = null;
+      else if (next !== ground) land(next, topAt(next, x + SIZE / 2));
+    }
     if (ground) y = topAt(ground, x + SIZE / 2) - SIZE;
     else {
       const bottom = y + SIZE;
@@ -202,6 +219,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     const stretch = ground ? 0 : -.12 * Math.min(Math.abs(vy) / 530, 1);
     squashSpeed += (330 * (stretch - squash) - 17 * squashSpeed) * dt;
     squash += squashSpeed * dt;
+    springs.tick(dt, ground);
   }
   function render() {
     world.style.transform = `translateY(${-scrollY}px)`;

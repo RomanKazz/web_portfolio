@@ -31,8 +31,8 @@ export function createSprings(world, reduced) {
   const hiddenInk = window.Highlight && CSS.highlights ? new Highlight() : null;
   if (hiddenInk) CSS.highlights.set("descent-ink", hiddenInk);
 
-  function strike(surface, impulse) {
-    if (reduced || !surface?.node) return;
+  function engage(surface) {
+    if (!surface?.node) return;
     let spring = active.get(surface);
     if (!spring) {
       const el = surface.node;
@@ -43,7 +43,7 @@ export function createSprings(world, reduced) {
       spring = { ...visual, original, depth: 0, speed: 0 };
       active.set(surface, spring);
     }
-    spring.speed += impulse;
+    return spring;
   }
 
   function clear(surface, spring) {
@@ -53,13 +53,28 @@ export function createSprings(world, reduced) {
   }
 
   return {
-    strike,
+    strike(surface, impulse) {
+      if (reduced) return;
+      const spring = engage(surface);
+      if (spring) spring.speed += impulse;
+    },
     depth: surface => active.get(surface)?.depth ?? 0,
-    tick(dt) {
+    tick(dt, support) {
+      engage(support);
       for (const [surface, s] of active) {
-        s.speed -= (690 * s.depth + 20 * s.speed) * dt;
+        const loaded = surface === support;
+        const target = loaded ? 4 : 0;
+        if (reduced) {
+          if (loaded) s.depth = target;
+          else clear(surface, s);
+          continue;
+        }
+        s.speed += (690 * (target - s.depth) - 20 * s.speed) * dt;
         s.depth += s.speed * dt;
-        if (Math.abs(s.depth) < .07 && Math.abs(s.speed) < 1) clear(surface, s);
+        if (Math.abs(s.depth - target) < .07 && Math.abs(s.speed) < 1) {
+          if (loaded) { s.depth = target; s.speed = 0; }
+          else clear(surface, s);
+        }
       }
     },
     paint() {

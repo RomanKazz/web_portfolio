@@ -54,25 +54,18 @@ export function createSprings(world, reduced) {
   }
 
   return {
-    prepareTerrain(surfaces, width) {
+    prepareTerrain(surfaces) {
       const moving = [];
+      const rates = new Map();
       for (const surface of surfaces) {
-        const el = surface.node.parentElement;
-        const mode = (surface.node.dataset?.magic || el?.dataset.magic);
-        if (!mode) continue;
+        const heading = surface.node.parentElement?.closest("section h2");
+        if (!heading) continue;
         const spring = engage(surface);
         if (!spring) continue;
         spring.pinned = true;
-        if (mode === "danger") {
-          surface.danger = true;
-          spring.element.classList.add("descent-danger");
-        } else {
-          const room = width - surface.x - surface.width - 8;
-          const travel = room >= 42 ? Math.min(60, room) : -Math.min(60, Math.max(0, surface.x - 8));
-          surface.motion = { x: surface.x, y: surface.y, travelX: mode === "slide" ? travel : 0,
-            travelY: mode === "lift" ? -40 : 0, rate: 1.7 + moving.length * .18, dy: 0 };
-          moving.push(surface);
-        }
+        if (!rates.has(heading)) rates.set(heading, 1.5 + rates.size * .18);
+        surface.motion = { baseY: surface.y, rate: rates.get(heading), dy: 0 };
+        moving.push(surface);
       }
       return moving;
     },
@@ -105,9 +98,8 @@ export function createSprings(world, reduced) {
     paint() {
       for (const [surface, s] of active) {
         const m = surface.motion;
-        const dx = m ? surface.x - m.x : 0;
-        const dy = m ? surface.y - m.y : 0;
-        s.element.style.translate = `${dx.toFixed(2)}px ${(dy + s.depth).toFixed(2)}px`;
+        const dy = m ? surface.y - m.baseY : 0;
+        s.element.style.translate = `0 ${(dy + s.depth).toFixed(2)}px`;
       }
     },
     reset() { for (const [surface, s] of active) clear(surface, s); },

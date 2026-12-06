@@ -106,9 +106,9 @@ function App() {
           </div>
         </section>
         <section id="about" className="shell section about about-editorial">
-          <h2 data-ledge="about">Обо <span data-magic="slide">мне</span></h2>
+          <h2 data-ledge="about">Обо мне</h2>
           <h3>
-            Изучаю новое. <span data-magic="danger">Пробую</span> на практике<span className="orange">.</span>
+            Изучаю новое. Пробую на практике<span className="orange">.</span>
           </h3>
           <p>
             Учусь на втором курсе математико-механического факультета СПбГУ по
@@ -151,10 +151,10 @@ function App() {
               <p>
                 Делаю игру от первого лица, сочетающую survivors-like и tower
                 defense. Днём собираешь ресурсы и постепенно строишь базу, ночью
-                защищаешь её от волн <span data-magic="danger">врагов.</span>
+                защищаешь её от волн врагов.
               </p>
               <ul className="project-chips" aria-label="Технологии проекта">
-                <li data-magic="lift">C++20</li>
+                <li>C++20</li>
                 <li>raylib</li>
               </ul>
               <div className="project-actions">
@@ -215,13 +215,13 @@ function App() {
                   </dd>
                 </div>
                 <div>
-                  <dt data-magic="lift">Жим</dt>
+                  <dt>Жим</dt>
                   <dd>
                     110 <span>кг</span>
                   </dd>
                 </div>
                 <div>
-                  <dt data-magic="danger">Становая</dt>
+                  <dt>Становая</dt>
                   <dd>
                     210 <span>кг</span>
                   </dd>

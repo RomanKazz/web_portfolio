@@ -1,11 +1,11 @@
 // Each star follows a real ledge when the page wraps or the viewport changes.
 const spots = [
   ['[data-ledge="name"]', .86],
-  ['[data-ledge="about"] [data-magic]', .5],
+  ['[data-ledge="about"]', .5],
   [".game-preview", .7],
   [".game-notes .project-chips li", .5],
   [".nullwise-video-galton", .5],
-  [".nullwise-stats [data-magic]", .5],
+  ['[data-star="subscribers"]', .5],
   ['[data-ledge="gym"]', .45],
   [".powerlifting-total strong", .5, true],
   ['[data-ledge="contacts"]', .6],
@@ -31,7 +31,6 @@ export function createStars(root, world) {
     for (const star of stars) {
       const s = surfaces.find(s => star.anchor?.contains(s.node));
       star.surface = s;
-      star.element.classList.toggle("is-precision", Boolean(s?.motion));
       if (s) place(star);
       star.element.hidden = !s || star.taken || (star.secret && !star.revealed);
     }
@@ -43,19 +42,17 @@ export function createStars(root, world) {
       for (const star of stars) star.revealed = star.taken = false;
       position(surfaces);
     },
-    collect(x, y, ground, landed, onPickup) {
+    collect(x, y, onPickup) {
       for (const star of stars) {
         if (star.taken || !star.surface) continue;
-        if (star.surface.motion) {
-          place(star);
-          if (landed !== star.surface || Math.abs(x - star.x) > 13) continue;
-        }
+        if (star.surface.motion) place(star);
+        const distance = Math.hypot(star.x - x, star.y - y);
         if (star.secret && !star.revealed) {
-          if (ground !== star.surface) continue;
+          if (distance > 85) continue;
           star.revealed = true;
           star.element.hidden = false;
         }
-        if (Math.hypot(star.x - x, star.y - y) > 25) continue;
+        if (distance > 25) continue;
         star.taken = true;
         star.element.hidden = true;
         onPickup(star);

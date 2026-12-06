@@ -30,7 +30,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   let squash = 0, squashSpeed = 0, playing = false, won = false, dirty = false;
   let landingAge = 1, reboundHeight = 0;
   let collected = 0, secretFound = false;
-  let protection = 0, hitMessage = "", landed = null;
+  let protection = 0, hitMessage = "";
   let lastStatus = "", frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
@@ -82,7 +82,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   const player = add("descent-dot");
   const springs = createSprings(world, reduced);
   const drones = createDrones(add, reduced);
-  let moving = springs.prepareTerrain(surfaces, width);
+  let moving = springs.prepareTerrain(surfaces);
   const stars = createStars(root, world);
   stars.reset(surfaces);
   html.classList.add("descent-active");
@@ -96,7 +96,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     if (lastStatus === key) return;
     lastStatus = key;
     const hint = hitMessage || (chapter === "Вне кода" && !secretFound ? "Ищи секрет на сумме троеборья" :
-      "Обходи слова с ! · подвижную ✦ бери приземлением");
+      "Собирай ✦ и уклоняйся от пуль");
     onStatus({ chapter, percent, score: collected * STAR_POINTS, collected, total: stars.total, note: controls + " · " + hint });
   }
   function spawn(surface) {
@@ -108,7 +108,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   }
   function respawn(message) {
     falls++;
-    landed = null;
+
     protection = 1.5;
     hitMessage = message;
     drones.reset(); clearInput(); spawn(checkpoint); publish();
@@ -152,11 +152,6 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     }
   }
   function land(surface, top) {
-    if (surface.danger) {
-      respawn("Опасное слово! Возврат на опору");
-      return;
-    }
-    if (vy > 0) landed = surface;
     ground = surface;
     landingAge = 0; reboundHeight = 0;
     y = top - SIZE;
@@ -201,7 +196,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     let next = under(ground) ? ground : null;
     let distance = next ? Math.abs(center - clamp(center, ground.x, ground.x + ground.width)) : Infinity;
     for (const surface of surfaces) {
-      if (surface === ground || (surface.danger && protection > 0) || !under(surface) || Math.abs(topAt(surface, center) - edge) > 6) continue;
+      if (surface === ground || !under(surface) || Math.abs(topAt(surface, center) - edge) > 6) continue;
       const gap = Math.abs(center - clamp(center, surface.x, surface.x + surface.width));
       if (gap < distance) { next = surface; distance = gap; }
     }
@@ -212,7 +207,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     landingAge += dt;
     if (won) { springs.tick(dt, ground); return; }
     if (playing) time += dt;
-    landed = null;
+
     if (protection > 0) {
       protection = Math.max(0, protection - dt);
       if (!protection) { hitMessage = ""; publish(); }
@@ -220,10 +215,9 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     for (const surface of moving) {
       const m = surface.motion;
       const phase = (1 - Math.cos(time * m.rate)) / 2;
-      const nextX = m.x + phase * m.travelX, nextY = m.y + phase * m.travelY;
+      const nextY = m.baseY - phase * 36;
       m.dy = nextY - surface.y;
-      if (ground === surface) x += nextX - surface.x;
-      surface.x = nextX; surface.y = nextY;
+      surface.y = nextY;
     }
     grace = ground ? .115 : Math.max(0, grace - dt);
     if ((grace && buffer) || (ground && held("jump"))) {
@@ -254,7 +248,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
       if (vy >= 0) {
         let hit = null, nearest = Infinity;
         for (const surface of surfaces) {
-          if (!under(surface) || (surface.danger && protection > 0)) continue;
+          if (!under(surface)) continue;
           const top = topAt(surface, x + SIZE / 2);
           const previousTop = top - (surface.motion?.dy || 0);
           if (bottom <= previousTop + .5 && y + SIZE >= top && top < nearest) {
@@ -272,7 +266,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     squashSpeed += (330 * (stretch - squash) - 17 * squashSpeed) * dt;
     squash += squashSpeed * dt;
     if (!won) {
-      stars.collect(x + SIZE / 2, y + SIZE / 2, ground, landed, pickup);
+      stars.collect(x + SIZE / 2, y + SIZE / 2, pickup);
       if (playing && !protection && drones.tick(dt, x + SIZE / 2, y + SIZE / 2, width, camera, innerHeight)) {
         respawn("Попадание! Возврат на опору");
       }
@@ -292,7 +286,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   function frame(now) {
     if (dirty) {
       dirty = false; springs.reset(); drones.reset(); measure();
-      moving = springs.prepareTerrain(surfaces, width);
+      moving = springs.prepareTerrain(surfaces);
       stars.position(surfaces);
     }
     const dt = Math.min((now - (prevTime ?? now)) / 1000, .05);
@@ -314,9 +308,9 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     restart() {
       won = playing = false; checkpoint = first; falls = time = furthest = 0;
       collected = 0; secretFound = false;
-      protection = 0; hitMessage = ""; landed = null;
+      protection = 0; hitMessage = "";
       springs.reset(); drones.reset(); measure();
-      moving = springs.prepareTerrain(surfaces, width); stars.reset(surfaces);
+      moving = springs.prepareTerrain(surfaces); stars.reset(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
       clearInput(); spawn(first); publish();
     },

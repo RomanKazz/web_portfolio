@@ -49,7 +49,7 @@ export function NullwiseProject() {
         <p>
           Экспериментальный контент-проект о математике. Создавал видео с
           помощью <strong>Manim</strong>, <strong>Fish Audio</strong> и{" "}
-          <strong data-magic="danger">ИИ-агентов</strong>. Монтаж и финальную сборку делал в{" "}
+          <strong>ИИ-агентов</strong>. Монтаж и финальную сборку делал в{" "}
           <strong>After Effects</strong>.
         </p>
         <div className="nullwise-results">
@@ -61,7 +61,7 @@ export function NullwiseProject() {
             </div>
             <div>
               <dt>подписчиков</dt>
-              <dd data-magic="slide">20K+</dd>
+              <dd data-star="subscribers">20K+</dd>
             </div>
             <div>
               <dt>платформы</dt>

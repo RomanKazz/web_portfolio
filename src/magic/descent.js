@@ -169,7 +169,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
 
   function lose() {
     over = true;
-    if (arrow) arrow.hidden = true;
+    arrow?.classList.remove("is-visible");
     clearInput(); drones.reset();
     onLose({ seconds: time.toFixed(1).replace(".", ","), score: collected * STAR_POINTS, collected, lap, secretFound });
   }

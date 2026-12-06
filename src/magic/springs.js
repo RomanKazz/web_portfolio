@@ -65,7 +65,7 @@ export function createSprings(world, reduced) {
         if (!spring) continue;
         spring.pinned = true;
         if (!rates.has(group)) rates.set(group, 1.5 + rates.size * .18);
-        surface.motion = { baseY: surface.y, rate: rates.get(group), travelY: isTotal ? 54 : -36, dy: 0 };
+        surface.motion = { baseY: surface.y, rate: rates.get(group), travelY: isTotal ? 144 : -36, dy: 0 };
         moving.push(surface);
       }
       return moving;

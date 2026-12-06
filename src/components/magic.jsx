@@ -149,7 +149,7 @@ export function Magic() {
           </form>
           <button onClick={exit} aria-label="Закончить игру и вернуться в портфолио" title="Закончить игру (Esc)"><X size={18}/></button>
         </div>
-        <span ref={arrow} className="descent-guide" aria-hidden="true" hidden>
+        <span ref={arrow} className="descent-guide" aria-hidden="true">
           <svg viewBox="0 0 36 36" fill="none" stroke="#302b26" strokeLinejoin="round">
             <path d="M18 34 Q17 34 16 32.7 L7.7 22 A13 13 0 1 1 28.3 22 L20 32.7 Q19 34 18 34Z"
               fill="#fff4dc" strokeWidth="2.6"/>

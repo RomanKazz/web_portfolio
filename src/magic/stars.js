@@ -13,7 +13,7 @@ function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
   const px = clamp(playerX, EDGE + 1, width - EDGE - 1);
   const py = clamp(playerY, EDGE + 1, height - EDGE - 1);
   const dx = x - px, dy = y - py;
-  if (!dx && !dy) { arrow.hidden = true; return; }
+  if (!dx && !dy) { arrow.classList.remove("is-visible"); return; }
   const tx = dx ? ((dx > 0 ? width - EDGE : EDGE) - px) / dx : Infinity;
   const ty = dy ? ((dy > 0 ? height - EDGE : EDGE) - py) / dy : Infinity;
   const t = Math.min(tx, ty);
@@ -110,14 +110,16 @@ export function createStars(world, arrow) {
       select(x, y);
     },
     guide(scroll, width, height, panels, playerX, playerY) {
-      if (!active) { if (arrow) arrow.hidden = true; return; }
+      if (!active) { if (arrow) arrow.classList.remove("is-visible"); return; }
       const { x } = active, y = active.y - scroll;
       const covered = panels.some(r => x + MARGIN > r.left && x - MARGIN < r.right &&
         y + MARGIN > r.top && y - MARGIN < r.bottom);
-      const visible = !covered && y >= MARGIN && y <= height - MARGIN;
+      // Fade out only once the returning star is comfortably inside the viewport.
+      const inset = MARGIN + (arrow?.classList.contains("is-visible") ? 10 : 0);
+      const visible = !covered && y >= inset && y <= height - inset;
       el.hidden = covered;
       if (arrow) {
-        arrow.hidden = visible;
+        arrow.classList.toggle("is-visible", !visible);
         if (!visible) placeGuide(arrow, x, y, playerX, playerY, width, height, panels);
       }
     },

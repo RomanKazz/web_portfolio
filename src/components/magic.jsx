@@ -61,7 +61,7 @@ export function Magic() {
   const [status, setStatus] = useState({});
   const [result, setResult] = useState(null);
   const button = useRef(null), engine = useRef(null), hud = useRef(null);
-  const busy = useRef(false);
+  const busy = useRef(false), arrow = useRef(null);
 
   useEffect(() => {
     const url = new URL(location.href);
@@ -111,7 +111,7 @@ export function Magic() {
     if (!course) return;
     try {
       engine.current = startDescent(course, {
-        onStatus: setStatus, onWin: setResult, onExit: exit,
+        onStatus: setStatus, onLose: setResult, onExit: exit, arrow: arrow.current,
       });
       hud.current?.focus({ preventScroll: true });
     } catch (error) {
@@ -139,8 +139,8 @@ export function Magic() {
         <div className="descent-hud" ref={hud} tabIndex={-1} aria-label="Побег из портфолио">
           <span className="descent-brand">rk<span>.</span></span>
           <div className="descent-readout"><strong>{status.chapter}</strong>
-            <progress aria-label="Пройдено до выхода" value={status.percent || 0} max={100}/></div>
-          <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0}/{status.total ?? 10}</span>
+            <small>Сложность {status.threat || 1}/5</small></div>
+          <span className="descent-count" aria-label="Собрано звёзд"><b>✦</b> {status.collected || 0} <i ref={arrow} className="descent-guide" aria-hidden="true" hidden>➜</i></span>
           <span className="descent-count" title="Очки за звёзды">{status.score || 0} оч.</span>
           <form method="post" action="/auth/logout">
             <input type="hidden" name="token" value={session.logoutToken || ""}/>
@@ -158,10 +158,10 @@ export function Magic() {
       </>}
       {result && <Dialog close={exit}>
         <ArrowDown className="magic-finish-icon"/>
-        <h2 id="magic-title">Побег удался<span>!</span></h2>
+        <h2 id="magic-title">Попадание<span>!</span></h2>
         <strong className="descent-final-score">{result.score} очков</strong>
-        <p>✦ {result.collected}/{result.total} звёзд<br/>
-          {result.seconds} с в пути · Падений: {result.falls}
+        <p>Собрано звёзд · {result.collected}<br/>
+          Время · {result.seconds} с · Круг {result.lap}
           {result.secretFound && <><br/>Секрет «500 кг» найден</>}</p>
         <PersonalRecord score={result.score} token={session.logoutToken}/>
         <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>Ещё раз ↻</button>

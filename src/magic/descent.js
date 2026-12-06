@@ -9,7 +9,7 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function startDescent(course, { onStatus, onWin, onExit }) {
+export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   const root = document.getElementById("root");
   const html = document.documentElement;
   const previousScroll = scrollY;
@@ -26,8 +26,8 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
 
   let surfaces, first, goal, ground, checkpoint, floor, width, height;
   let x, y, vx = 0, vy = 0, camera = previousScroll;
-  let time = 0, falls = 0, facing = 1, grace = 0, buffer = 0, furthest = 0;
-  let squash = 0, squashSpeed = 0, playing = false, won = false, dirty = false;
+  let time = 0, facing = 1, grace = 0, buffer = 0, lap = 1;
+  let squash = 0, squashSpeed = 0, playing = false, over = false, dirty = false;
   let landingAge = 1, reboundHeight = 0;
   let collected = 0, secretFound = false;
   let protection = 0, hitMessage = "";
@@ -38,7 +38,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   const topAt = (s, center) => s.y + clamp(center - s.x, 0, s.width) * s.slope;
   const under = s => x + SIZE - 3 > s.x && x + 3 < s.x + s.width;
   const controls = matchMedia("(pointer: coarse)").matches
-    ? "↑ прыжок · ↓ спуск · финиш у «Наверх»" : "← → или A/D · пробел для прыжка · ↓ спуск · финиш у «Наверх»";
+    ? "↑ прыжок · ↓ спуск · «Наверх» начинает новый круг" : "← → или A/D · пробел для прыжка · ↓ спуск · «Наверх» начинает новый круг";
 
   function measure() {
     const oldWidth = width, oldHeight = height;
@@ -83,21 +83,20 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   const springs = createSprings(world, reduced);
   const drones = createDrones(add, reduced);
   let moving = springs.prepareTerrain(surfaces);
-  const stars = createStars(root, world);
-  stars.reset(surfaces);
+  const stars = createStars(world, arrow);
+  let panels = [];
   html.classList.add("descent-active");
   const wasInert = root.inert;
   root.inert = true;
 
   function publish() {
-    const percent = won ? 100 : Math.round(clamp(furthest, 0, .99) * 100);
+    const threat = Math.min(5, 1 + Math.floor(time / 20));
     const chapter = chapters.filter(c => c.y <= y + SIZE + 2).at(-1)?.label || chapters[0].label;
-    const key = [chapter, percent, collected, hitMessage].join("/");
+    const key = [chapter, threat, lap, collected, hitMessage].join("/");
     if (lastStatus === key) return;
     lastStatus = key;
-    const hint = hitMessage || (chapter === "Вне кода" && !secretFound ? "Ищи секрет на сумме троеборья" :
-      "Собирай ✦ и уклоняйся от пуль");
-    onStatus({ chapter, percent, score: collected * STAR_POINTS, collected, total: stars.total, note: controls + " · " + hint });
+    const hint = hitMessage || "Собирай ✦ и уклоняйся от пуль";
+    onStatus({ chapter, threat, lap, score: collected * STAR_POINTS, collected, note: controls + " · " + hint });
   }
   function spawn(surface) {
     ground = surface;
@@ -107,14 +106,12 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     grace = .1; landingAge = 1;
   }
   function respawn(message) {
-    falls++;
-
     protection = 1.5;
     hitMessage = message;
     drones.reset(); clearInput(); spawn(checkpoint); publish();
   }
   function press(id, action) {
-    if (won || keys.has(id)) return;
+    if (over || keys.has(id)) return;
     if (action === "jump" && !held("jump")) buffer = .16;
     if (action === "drop" && ground && ground !== floor) {
       ground = null;
@@ -126,8 +123,8 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   function release(id) { keys.delete(id); }
   function clearInput() { keys.clear(); buffer = 0; }
   window.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !won) { e.preventDefault(); onExit(); return; }
-    if (!keyMap[e.code] || won || e.metaKey || e.ctrlKey || e.altKey || (e.code === "Space" && e.target.closest("button"))) return;
+    if (e.key === "Escape" && !over) { e.preventDefault(); onExit(); return; }
+    if (!keyMap[e.code] || over || e.metaKey || e.ctrlKey || e.altKey || (e.code === "Space" && e.target.closest("button"))) return;
     e.preventDefault(); press(e.code, keyMap[e.code]);
   }, options);
   window.addEventListener("keyup", e => release(e.code), options);
@@ -139,7 +136,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   window.addEventListener("resize", invalidate, options);
   root.addEventListener("load", invalidate, { ...options, capture: true });
   document.fonts.addEventListener("loadingdone", invalidate, options);
-  window.addEventListener("wheel", e => {if (!won) e.preventDefault();}, { ...options, passive: false });
+  window.addEventListener("wheel", e => {if (!over) e.preventDefault();}, { ...options, passive: false });
 
   function particles(force) {
     if (reduced) return;
@@ -163,19 +160,21 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
       particles(impact);
     }
     vy = 0;
-    if (surface !== floor) {
-      if (!surface.motion) checkpoint = surface;
-      furthest = Math.max(furthest, (top - first.y) / Math.max(1, goal.y - first.y));
-    }
+    if (surface !== floor && !surface.motion) checkpoint = surface;
     if (surface === goal) {
-      won = true;
-      drones.reset();
-      clearInput();
-      onWin({ seconds: time.toFixed(1).replace(".", ","), falls, score: collected * STAR_POINTS, collected, total: stars.total, secretFound });
+      lap++;
+      checkpoint = first;
+      drones.reset(); clearInput(); spawn(first);
+      camera = clamp(y - innerHeight * .4, 0, Math.max(0, height - innerHeight));
     }
     publish();
   }
 
+  function lose() {
+    over = true;
+    clearInput(); drones.reset();
+    onLose({ seconds: time.toFixed(1).replace(".", ","), score: collected * STAR_POINTS, collected, lap, secretFound });
+  }
   function pickup(star) {
     collected++;
     if (star.secret) secretFound = true;
@@ -205,8 +204,12 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
 
   function tick(dt) {
     landingAge += dt;
-    if (won) { springs.tick(dt, ground); return; }
-    if (playing) time += dt;
+    if (over) { springs.tick(dt, ground); return; }
+    if (playing) {
+      const previousLevel = Math.floor(time / 20);
+      time += dt;
+      if (Math.floor(time / 20) !== previousLevel) publish();
+    }
 
     if (protection > 0) {
       protection = Math.max(0, protection - dt);
@@ -265,10 +268,10 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     const stretch = ground ? 0 : -.12 * Math.min(Math.abs(vy) / 530, 1);
     squashSpeed += (330 * (stretch - squash) - 17 * squashSpeed) * dt;
     squash += squashSpeed * dt;
-    if (!won) {
+    if (!over) {
       stars.collect(x + SIZE / 2, y + SIZE / 2, pickup);
-      if (playing && !protection && drones.tick(dt, x + SIZE / 2, y + SIZE / 2, width, camera, innerHeight)) {
-        respawn("Попадание! Возврат на опору");
+      if (playing && !protection && drones.tick(dt, x + SIZE / 2, y + SIZE / 2, width, camera, innerHeight, time)) {
+        lose();
       }
     }
     springs.tick(dt, ground);
@@ -276,6 +279,7 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
   function render() {
     world.style.transform = `translateY(${-scrollY}px)`;
     springs.paint();
+    if (!over) stars.guide(scrollY, width, innerHeight, panels);
     player.classList.toggle("is-protected", protection > 0);
     const s = reduced ? 0 : clamp(squash, -.22, .31);
     // The small visual rebound never locks out the next jump or drop.
@@ -287,9 +291,9 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     if (dirty) {
       dirty = false; springs.reset(); drones.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
-      stars.position(surfaces);
+      stars.layout(surfaces, width, first, goal, x, y);
     }
-    const dt = Math.min((now - (prevTime ?? now)) / 1000, .05);
+    const dt = document.hidden ? 0 : Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
     accumulator += dt;
     while (accumulator >= STEP) { tick(STEP); accumulator -= STEP; }
@@ -302,20 +306,28 @@ export function startDescent(course, { onStatus, onWin, onExit }) {
     render();
     frameId = requestAnimationFrame(frame);
   }
-  spawn(first); publish(); render();
+  const ui = [...document.querySelectorAll(".descent-hud,.descent-help,.descent-pad button")];
+  const panelObserver = new ResizeObserver(measurePanels);
+  function measurePanels() {
+    panels = ui.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+  }
+  ui.forEach(el => panelObserver.observe(el));
+  window.addEventListener("resize", measurePanels, options);
+  measurePanels();
+  spawn(first); stars.layout(surfaces, width, first, goal, x, y, true); publish(); render();
   frameId = requestAnimationFrame(frame);
   return { press, release,
     restart() {
-      won = playing = false; checkpoint = first; falls = time = furthest = 0;
+      over = playing = false; checkpoint = first; time = 0; lap = 1;
       collected = 0; secretFound = false;
       protection = 0; hitMessage = "";
       springs.reset(); drones.reset(); measure();
-      moving = springs.prepareTerrain(surfaces); stars.reset(surfaces);
+      moving = springs.prepareTerrain(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
-      clearInput(); spawn(first); publish();
+      clearInput(); spawn(first); stars.layout(surfaces, width, first, goal, x, y, true); publish();
     },
     stop() {
-      cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); springs.stop();
+      cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); panelObserver.disconnect(); springs.stop();
       layer.remove(); root.inert = wasInert;
       html.classList.remove("descent-active");
       window.scrollTo({ top: previousScroll, behavior: "instant" });

@@ -58,7 +58,7 @@ def save_record():
         return {"error": "invalid_session"}, 403
     data = request.get_json(silent=True)
     score = data.get("score") if isinstance(data, dict) else None
-    if type(score) is not int or not 0 <= score <= 1000 or score % 100:
+    if type(score) is not int or not 0 <= score <= 2**53 - 1 or score % 100:
         return {"error": "invalid_score"}, 400
     path = Path(os.getenv("MAGIC_RECORD_DB", Path(app.instance_path) / "records.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)

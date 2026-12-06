@@ -30,7 +30,7 @@ export function createDrones(add, reduced) {
       dx: left ? -1 : right ? 1 : 0, dy: left || right ? 0 : top ? -1 : 1 });
   }
 
-  function tick(dt, x, y, width, viewTop, height) {
+  function tick(dt, x, y, width, viewTop, height, time) {
     for (let i = shots.length - 1; i >= 0; i--) {
       const shot = shots[i];
       shot.x += shot.vx * dt; shot.y += shot.vy * dt;
@@ -40,11 +40,13 @@ export function createDrones(add, reduced) {
       } else position(shot.el, shot.x, shot.y);
     }
 
+    const pressure = Math.min(1, time / 80);
+    const speed = SPEED + 300 * pressure;
     const visible = y >= viewTop && y <= viewTop + height;
     delay -= dt;
     if (visible && delay <= 0) {
       spawn(x, y - viewTop, width, height);
-      delay = 1.05;
+      delay = 1.4 - .85 * pressure;
     }
     for (let i = drones.length - 1; i >= 0; i--) {
       const d = drones[i];
@@ -58,7 +60,7 @@ export function createDrones(add, reduced) {
       if (!d.fired && d.age >= .5 && d.age < 1.05 && visible) {
         const angle = Math.atan2(y - originY, x - originX);
         const shot = { el: add("descent-shot"), x: originX, y: originY,
-          vx: Math.cos(angle) * SPEED, vy: Math.sin(angle) * SPEED };
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
         position(shot.el, shot.x, shot.y);
         shots.push(shot);
         d.fired = true;

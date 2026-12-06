@@ -47,10 +47,9 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-count { color:var(--secondary); font-variant-numeric:tabular-nums; }
 .descent-hud button { padding:5px; }
 .descent-hud form { display:flex; margin:0; }
-.descent-hud progress { height:4px; width:100%; border:0; background:var(--card-outline); border-radius:4px; overflow:hidden; }
-.descent-hud progress::-webkit-progress-bar { background:transparent; }
-.descent-hud progress::-webkit-progress-value { background:var(--primary); }
-.descent-hud progress::-moz-progress-bar { background:var(--primary); }
+.descent-readout small { font-size:11px; color:var(--secondary); }
+.descent-guide { display:inline-block; color:var(--primary); font-style:normal; line-height:1; }
+.descent-guide[hidden] { display:inline-block; visibility:hidden; }
 .descent-help { bottom:max(18px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); background:var(--bg); color:var(--fg); border:1px solid var(--card-outline); padding:7px 12px; border-radius:20px; font-size:13px; white-space:nowrap; }
 .descent-pad { display:none; }
 @media (any-pointer:coarse),(max-width:640px) {

@@ -8,6 +8,10 @@ export function measurePlatforms(root) {
   const range = document.createRange();
   const context = document.createElement("canvas").getContext("2d");
   const offsetX = window.scrollX, offsetY = window.scrollY;
+  function bounds(rect) {
+    return { left: rect.left + offsetX, right: rect.right + offsetX,
+      top: rect.top + offsetY, bottom: rect.bottom + offsetY };
+  }
   function visit(node) {
     if (node.nodeType === Node.TEXT_NODE) {
       if (!node.textContent.trim()) return;
@@ -20,7 +24,7 @@ export function measurePlatforms(root) {
         for (const rect of range.getClientRects()) {
           if (!rect.width || !rect.height) continue;
           const inset = Math.max(0, (ink.fontBoundingBoxAscent ?? ink.actualBoundingBoxAscent) - ink.actualBoundingBoxAscent);
-          surfaces.push({ node, offset: match.index, x: rect.left + offsetX, y: rect.top + offsetY + inset, width: rect.width, slope: 0 });
+          surfaces.push({ node, bounds: bounds(rect), offset: match.index, x: rect.left + offsetX, y: rect.top + offsetY + inset, width: rect.width, slope: 0 });
         }
       }
       return;
@@ -33,7 +37,7 @@ export function measurePlatforms(root) {
       if (!rect.width || !rect.height) return;
       const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform === "none" ? undefined : getComputedStyle(node).transform);
       // Recover the two endpoints of the rotated top edge from its bounding box.
-      surfaces.push({ node, x: rect.left + offsetX - Math.min(0, matrix.c * node.offsetHeight),
+      surfaces.push({ node, bounds: bounds(rect), x: rect.left + offsetX - Math.min(0, matrix.c * node.offsetHeight),
         y: rect.top + offsetY - Math.min(0, matrix.b * node.offsetWidth),
         width: matrix.a * node.offsetWidth, slope: matrix.b / matrix.a });
       return;

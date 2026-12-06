@@ -71,17 +71,19 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   layer.setAttribute("aria-hidden","true");
   const world = document.createElement("div");
   world.className = "descent-world";
-  layer.append(world);
+  const sky = document.createElement("div");
+  sky.className = "descent-sky";
+  layer.append(sky, world);
   document.body.append(layer);
-  function add(className) {
+  function add(className, parent = world) {
     const el = document.createElement("div");
     el.className = className;
-    world.append(el);
+    parent.append(el);
     return el;
   }
   const player = add("descent-dot");
   const springs = createSprings(world, reduced);
-  const drones = createDrones(add, reduced);
+  const drones = createDrones(className => add(className, sky), reduced);
   let moving = springs.prepareTerrain(surfaces);
   const stars = createStars(world, arrow);
   let panels = [];
@@ -108,7 +110,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   function respawn(message) {
     protection = 1.5;
     hitMessage = message;
-    drones.reset(); clearInput(); spawn(checkpoint); publish();
+    clearInput(); spawn(checkpoint); publish();
   }
   function press(id, action) {
     if (over || keys.has(id)) return;
@@ -164,7 +166,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     if (surface === goal) {
       lap++;
       checkpoint = first;
-      drones.reset(); clearInput(); spawn(first);
+      clearInput(); spawn(first);
       camera = clamp(y - innerHeight * .4, 0, Math.max(0, height - innerHeight));
     }
     publish();
@@ -271,7 +273,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
     squash += squashSpeed * dt;
     if (!over) {
       stars.collect(x + SIZE / 2, y + SIZE / 2, pickup);
-      if (playing && !protection && drones.tick(dt, x + SIZE / 2, y + SIZE / 2, width, camera, innerHeight, time)) {
+      if (playing && drones.tick(dt, x + SIZE / 2, y + SIZE / 2 - camera, width, innerHeight, protection > 0)) {
         lose();
       }
     }
@@ -290,7 +292,7 @@ export function startDescent(course, { onStatus, onLose, onExit, arrow }) {
   }
   function frame(now) {
     if (dirty) {
-      dirty = false; springs.reset(); drones.reset(); measure();
+      dirty = false; springs.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
       stars.layout(surfaces, width, first, goal, x, y);
     }

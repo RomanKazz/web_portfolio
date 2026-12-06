@@ -1,4 +1,4 @@
-const SPEED = 810;
+const INITIAL_SPEED = 810, TOP_SPEED = 1160, SHOT_RADIUS = 5.5;
 const edges = ["right", "bottom", "left", "top"];
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
@@ -11,6 +11,7 @@ export function createDrones(add, reduced) {
     for (const shot of shots) shot.el.remove();
     drones.length = shots.length = 0;
     delay = 1.25;
+    nextEdge = 0;
   }
 
   function position(el, x, y) {
@@ -30,23 +31,40 @@ export function createDrones(add, reduced) {
       dx: left ? -1 : right ? 1 : 0, dy: left || right ? 0 : top ? -1 : 1 });
   }
 
-  function tick(dt, x, y, width, viewTop, height, time) {
-    for (let i = shots.length - 1; i >= 0; i--) {
-      const shot = shots[i];
-      shot.x += shot.vx * dt; shot.y += shot.vy * dt;
-      if (Math.hypot(shot.x - x, shot.y - y) < 13) return true;
-      if (shot.x < -12 || shot.x > width + 12 || shot.y < viewTop - 12 || shot.y > viewTop + height + 12) {
-        shot.el.remove(); shots.splice(i, 1);
-      } else position(shot.el, shot.x, shot.y);
+  function advance(shot, dt, width, height, x, y, protectedPlayer) {
+    // Move in screen space so scrolling the portfolio never sweeps a wall through a shot.
+    const right = width - SHOT_RADIUS, bottom = height - SHOT_RADIUS;
+    shot.x = clamp(shot.x, SHOT_RADIUS, right);
+    shot.y = clamp(shot.y, SHOT_RADIUS, bottom);
+    shot.speed += (TOP_SPEED - shot.speed) * -Math.expm1(-dt / 18);
+    let remaining = shot.speed * dt;
+    while (remaining > 0) {
+      const wallX = shot.dx ? ((shot.dx > 0 ? right : SHOT_RADIUS) - shot.x) / shot.dx : Infinity;
+      const wallY = shot.dy ? ((shot.dy > 0 ? bottom : SHOT_RADIUS) - shot.y) / shot.dy : Infinity;
+      const step = Math.min(remaining, wallX, wallY);
+      const nearest = clamp((x - shot.x) * shot.dx + (y - shot.y) * shot.dy, 0, step);
+      if (!protectedPlayer && Math.hypot(shot.x + nearest * shot.dx - x, shot.y + nearest * shot.dy - y) < 13) return true;
+      shot.x += step * shot.dx; shot.y += step * shot.dy;
+      if (wallX <= step) { shot.x = shot.dx > 0 ? right : SHOT_RADIUS; shot.dx *= -1; }
+      if (wallY <= step) { shot.y = shot.dy > 0 ? bottom : SHOT_RADIUS; shot.dy *= -1; }
+      remaining -= step;
+    }
+    position(shot.el, shot.x, shot.y);
+    return false;
+  }
+
+  function tick(dt, x, y, width, height, protectedPlayer) {
+    if (width <= SHOT_RADIUS * 2 || height <= SHOT_RADIUS * 2) return false;
+    for (const shot of shots) {
+      if (advance(shot, dt, width, height, x, y, protectedPlayer)) return true;
     }
 
-    const pressure = Math.min(1, time / 80);
-    const speed = SPEED + 300 * pressure;
-    const visible = y >= viewTop && y <= viewTop + height;
+    const visible = y >= 0 && y <= height;
     delay -= dt;
     if (visible && delay <= 0) {
-      spawn(x, y - viewTop, width, height);
-      delay = 1.4 - .85 * pressure;
+      spawn(x, y, width, height);
+      // Existing shots stay in play. Introduce reinforcements one at a time.
+      delay = 3.5 + shots.length * 1.25;
     }
     for (let i = drones.length - 1; i >= 0; i--) {
       const d = drones[i];
@@ -55,12 +73,12 @@ export function createDrones(add, reduced) {
         d.el.remove(); drones.splice(i, 1); continue;
       }
       const slide = reduced ? 0 : 44 * Math.max(0, 1 - d.age / .32, (d.age - 1.05) / .30);
-      const originX = d.x + slide * d.dx, originY = viewTop + d.screenY + slide * d.dy;
+      const originX = clamp(d.x, 0, width) + slide * d.dx, originY = clamp(d.screenY, 0, height) + slide * d.dy;
       position(d.el, originX, originY);
       if (!d.fired && d.age >= .5 && d.age < 1.05 && visible) {
         const angle = Math.atan2(y - originY, x - originX);
         const shot = { el: add("descent-shot"), x: originX, y: originY,
-          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
+          dx: Math.cos(angle), dy: Math.sin(angle), speed: INITIAL_SPEED };
         position(shot.el, shot.x, shot.y);
         shots.push(shot);
         d.fired = true;

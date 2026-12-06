@@ -1,4 +1,5 @@
-const INITIAL_SPEED = 810, TOP_SPEED = 1160, SHOT_RADIUS = 5.5;
+const INITIAL_SPEED = 420, TOP_SPEED = 1160, SHOT_RADIUS = 5.5;
+const SPEED_RAMP_SECONDS = 100;
 const edges = ["right", "bottom", "left", "top"];
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
@@ -36,7 +37,7 @@ export function createDrones(add, reduced) {
     const right = width - SHOT_RADIUS, bottom = height - SHOT_RADIUS;
     shot.x = clamp(shot.x, SHOT_RADIUS, right);
     shot.y = clamp(shot.y, SHOT_RADIUS, bottom);
-    shot.speed += (TOP_SPEED - shot.speed) * -Math.expm1(-dt / 18);
+    shot.speed += (TOP_SPEED - shot.speed) * -Math.expm1(-dt / SPEED_RAMP_SECONDS);
     let remaining = shot.speed * dt;
     while (remaining > 0) {
       const wallX = shot.dx ? ((shot.dx > 0 ? right : SHOT_RADIUS) - shot.x) / shot.dx : Infinity;

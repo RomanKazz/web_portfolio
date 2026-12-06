@@ -54,6 +54,28 @@ export function createSprings(world, reduced) {
   }
 
   return {
+    prepareTerrain(surfaces, width) {
+      const moving = [];
+      for (const surface of surfaces) {
+        const el = surface.node.parentElement;
+        const mode = (surface.node.dataset?.magic || el?.dataset.magic);
+        if (!mode) continue;
+        const spring = engage(surface);
+        if (!spring) continue;
+        spring.pinned = true;
+        if (mode === "danger") {
+          surface.danger = true;
+          spring.element.classList.add("descent-danger");
+        } else {
+          const room = width - surface.x - surface.width - 8;
+          const travel = room >= 42 ? Math.min(60, room) : -Math.min(60, Math.max(0, surface.x - 8));
+          surface.motion = { x: surface.x, y: surface.y, travelX: mode === "slide" ? travel : 0,
+            travelY: mode === "lift" ? -40 : 0, rate: 1.7 + moving.length * .18, dy: 0 };
+          moving.push(surface);
+        }
+      }
+      return moving;
+    },
     strike(surface, impulse) {
       if (reduced) return;
       const spring = engage(surface);
@@ -68,19 +90,25 @@ export function createSprings(world, reduced) {
         const target = loaded ? 4 : 0;
         if (reduced) {
           if (loaded) s.depth = target;
+          else if (s.pinned) s.depth = 0;
           else clear(surface, s);
           continue;
         }
         s.speed += (690 * (target - s.depth) - 20 * s.speed) * dt;
         s.depth += s.speed * dt;
         if (Math.abs(s.depth - target) < .07 && Math.abs(s.speed) < 1) {
-          if (loaded) { s.depth = target; s.speed = 0; }
+          if (loaded || s.pinned) { s.depth = target; s.speed = 0; }
           else clear(surface, s);
         }
       }
     },
     paint() {
-      for (const s of active.values()) s.element.style.translate = `0 ${s.depth.toFixed(2)}px`;
+      for (const [surface, s] of active) {
+        const m = surface.motion;
+        const dx = m ? surface.x - m.x : 0;
+        const dy = m ? surface.y - m.y : 0;
+        s.element.style.translate = `${dx.toFixed(2)}px ${(dy + s.depth).toFixed(2)}px`;
+      }
     },
     reset() { for (const [surface, s] of active) clear(surface, s); },
     stop() {

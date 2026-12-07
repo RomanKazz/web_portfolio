@@ -14,13 +14,29 @@ import { Magic } from "./components/magic";
 function App() {
   const { t, language, toggleLanguage } = useLanguage();
   usePageMotion();
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem("portfolio-paper-theme") || "light";
-    } catch {
-      return "light";
-    }
-  });
+  const [page, setPage] = useState(() => ({
+    path: location.pathname,
+    session: JSON.parse(document.getElementById("magic-session")?.textContent || "null"),
+  }));
+  const onMagicPage = page.path === "/magic";
+  React.useEffect(() => {
+    const syncPage = () => setPage({ path: location.pathname });
+    window.addEventListener("popstate", syncPage);
+    return () => window.removeEventListener("popstate", syncPage);
+  }, []);
+  React.useEffect(() => {
+    document.title = onMagicPage ? t("gameName") + " | Magic" : t("pageTitle");
+  }, [onMagicPage, t]);
+  function enterMagic(event) {
+    const link = event.currentTarget;
+    if (link.origin !== location.origin || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (onMagicPage) return;
+    event.preventDefault();
+    history.pushState({ fromPortfolio: true }, "", link.href);
+    setPage({ path: link.pathname });
+  }
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
   const [photo, setPhoto] = useState(true);
   const [projectDetails, setProjectDetails] = useState(false);
   React.useEffect(() => {
@@ -80,7 +96,7 @@ function App() {
                   <a href="#projects">{t("myProjects")} <ArrowUpRight size={18} />
                   </a>
                 </Button>
-                <Magic />
+                <Magic key={onMagicPage} onMagicPage={onMagicPage} initialSession={page.session} enterMagic={enterMagic} />
                 <a
                   href="https://github.com/RomanKazz"
                   target="_blank"

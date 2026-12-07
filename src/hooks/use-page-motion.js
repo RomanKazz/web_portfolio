@@ -3,7 +3,7 @@ import { useEffect } from "react";
 // Reveal once on entry. Content stays visible if motion or browser support is absent.
 export function usePageMotion() {
   useEffect(() => {
-    if (!("IntersectionObserver" in window) || !Element.prototype.animate)
+    if (location.pathname === "/magic" || !("IntersectionObserver" in window) || !Element.prototype.animate)
       return;
 
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");

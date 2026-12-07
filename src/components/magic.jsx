@@ -10,10 +10,9 @@ const hostedUrl = import.meta.env.VITE_MAGIC_URL;
 const magicUrl = hostedUrl ? new URL("/magic", hostedUrl).href : "/magic";
 
 // Flask includes the current session with the page. Vite development uses its proxy.
-const initialSession = JSON.parse(document.getElementById("magic-session")?.textContent || "null");
 async function readSession(signal) {
-  if (initialSession) return initialSession;
-  const response = await fetch("/auth/session", { signal, cache: "no-store" });
+  const url = import.meta.env.DEV ? "/auth/session" : "/magic";
+  const response = await fetch(url, { signal, cache: "no-store", headers: { Accept: "application/json" } });
   if (!response.ok) throw Error("Session unavailable");
   return response.json();
 }
@@ -51,7 +50,7 @@ function Dialog({ children, close, onKeyDown, signInLabel }) {
   </dialog>;
 }
 
-export function Magic() {
+export function Magic({ onMagicPage, initialSession, enterMagic }) {
   const { t } = useLanguage();
   const [dialog, setDialog] = useState(false);
   const [session, setSession] = useState({});
@@ -68,10 +67,10 @@ export function Magic() {
   const arrow = useRef(null);
 
   useEffect(() => {
-    if (location.pathname !== "/magic") return;
+    if (!onMagicPage) return;
     const controller = new AbortController();
     async function openGame() {
-      const auth = await readSession(controller.signal);
+      const auth = initialSession ?? await readSession(controller.signal);
       if (controller.signal.aborted) return;
       setSession(auth);
       if (!auth.authenticated) {
@@ -95,7 +94,7 @@ export function Magic() {
     }
     openGame().catch(() => { if (!controller.signal.aborted) setNotice("levelFailed"); });
     return () => controller.abort();
-  }, []);
+  }, [onMagicPage, initialSession]);
 
   useEffect(() => {
     if (earnedBest <= best || !session.logoutToken) return;
@@ -120,7 +119,8 @@ export function Magic() {
   }
 
   function exit() {
-    location.replace("/");
+    if (history.state?.fromPortfolio) history.back();
+    else location.replace("/");
   }
   useLayoutEffect(() => {
     if (!course) return;
@@ -142,7 +142,7 @@ export function Magic() {
   }, [course]);
 
   return <>
-    <a ref={button} className="text-link magic-trigger" href={magicUrl}>
+    <a ref={button} className="text-link magic-trigger" href={magicUrl} onClick={enterMagic}>
       Magic <ArrowUpRight size={14} />
     </a>
     {notice && !dialog && <small className="magic-notice" role="status">{t(notice)}</small>}

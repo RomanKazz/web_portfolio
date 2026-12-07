@@ -42,6 +42,8 @@ def magic():
     info = auth_session()
     if info["authenticated"]:
         info["course"] = json.loads((ROOT / "templates/descent.json").read_text())
+    if request.accept_mimetypes.best_match(["text/html", "application/json"]) == "application/json":
+        return info
     state = f'<script type="application/json" id="magic-session">{htmlsafe_json_dumps(info)}</script>'
     html = (ROOT / "dist/index.html").read_text()
     return html.replace("</head>", state + "</head>", 1)

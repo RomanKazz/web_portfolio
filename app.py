@@ -2,10 +2,11 @@ import json
 import os
 import secrets
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from urllib.parse import urlencode
 
+import click
 import requests
 from flask import Flask, redirect, request, send_from_directory, session
 from jinja2.utils import htmlsafe_json_dumps
@@ -56,16 +57,43 @@ def level():
     return send_from_directory(ROOT / "templates", "descent.json")
 
 
-def account_best(user_id, score=None):
+@contextmanager
+def magic_db():
     path = Path(os.getenv("MAGIC_RECORD_DB", Path(app.instance_path) / "records.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS records (user_id TEXT PRIMARY KEY, score INTEGER NOT NULL)")
+        db.execute("""CREATE TABLE IF NOT EXISTS magic_players (
+                          user_id TEXT PRIMARY KEY,
+                          display_name TEXT,
+                          first_login TEXT NOT NULL,
+                          last_login TEXT NOT NULL
+                      )""")
+        yield db
+
+
+def account_best(user_id, score=None):
+    with magic_db() as db:
         if score is not None:
             db.execute("""INSERT INTO records VALUES (?, ?) ON CONFLICT(user_id)
                           DO UPDATE SET score = MAX(records.score, excluded.score)""", (user_id, score))
         row = db.execute("SELECT score FROM records WHERE user_id = ?", (user_id,)).fetchone()
     return row[0] if row else 0
+
+
+@app.cli.command("magic-players")
+def list_magic_players():
+    """Show Magic sign-ins and records for the server operator."""
+    with magic_db() as db:
+        rows = db.execute("""SELECT display_name, first_login, last_login, score
+                             FROM magic_players LEFT JOIN records USING (user_id)
+                             ORDER BY last_login DESC, user_id""").fetchall()
+    players = [
+        {"name": name, "firstLoginUtc": first, "lastLoginUtc": last,
+         "bestStars": score // POINTS_PER_STAR if score is not None else None}
+        for name, first, last, score in rows
+    ]
+    click.echo(json.dumps(players, ensure_ascii=False, indent=2))
 
 
 @app.post("/magic/record")
@@ -129,6 +157,12 @@ def finish_login():
         user = {"id": data["id"], "name": data.get("display_name") or data["login"]}
     except (requests.RequestException, ValueError, KeyError, TypeError):
         return magic_prompt("Не удалось завершить вход через Яндекс. Попробуйте ещё раз.")
+    with magic_db() as db:
+        db.execute("""INSERT INTO magic_players (user_id, display_name, first_login, last_login)
+                      VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                      ON CONFLICT(user_id) DO UPDATE SET
+                          display_name = excluded.display_name,
+                          last_login = excluded.last_login""", (user["id"], data.get("display_name")))
     session.clear()
     session["user"] = user
     session["logout_token"] = secrets.token_urlsafe(32)

@@ -2,7 +2,7 @@
 
 Мой учебный сайт о разработке Fortbonk, математическом канале nullwise и пауэрлифтинге. Интерфейс написан на React, сервер работает на Flask.
 
-[Открыть сайт](https://kazachkov.pro/) · [Играть в Magic](https://kazachkov.pro/magic) · [Код маршрута Flask](./app.py#L40-L49)
+[Открыть сайт](https://kazachkov.pro/) · [Играть в Magic](https://kazachkov.pro/magic) · [Код маршрута Flask](./app.py#L41-L50)
 
 ## Magic
 

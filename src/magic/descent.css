@@ -28,7 +28,7 @@
 .magic-close { position:absolute; right:12px; top:12px; padding:6px; }
 html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; overscroll-behavior:none; touch-action:none; user-select:none; }
 .descent-layer { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:9; }
-.descent-launch-arrow { position:absolute; top:0; left:0; z-index:5; pointer-events:none; }
+.descent-launch-arrow { position:absolute; top:0; left:0; z-index:5; pointer-events:none; color:var(--fg); }
 .descent-launch-fx { position:absolute; inset:0; z-index:3; pointer-events:none; color:var(--primary); }
 .descent-launch-fx i { position:absolute; display:block; }
 .launch-trail { width:18px; height:18px; margin:-9px; border-radius:50%; background:currentColor; opacity:0; }

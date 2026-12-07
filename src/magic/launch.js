@@ -81,7 +81,6 @@ export function launchFromButton({ root, layer, world, player, icon, mark, landi
   }
   const arrow = icon.cloneNode(true);
   arrow.classList.add("descent-launch-arrow");
-  arrow.style.color = getComputedStyle(icon).color;
   arrow.style.width = source.width + "px";
   arrow.style.height = source.height + "px";
   layer.append(arrow);

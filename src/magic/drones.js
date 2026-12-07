@@ -7,6 +7,7 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 export function createDrones(add, reduced) {
   let delay = 1.25, nextEdge = 0;
   const drones = [], shots = [];
+  let fatalShot = null, impactSpeed = 0;
 
   function reset() {
     for (const drone of drones) drone.el.remove();
@@ -14,6 +15,7 @@ export function createDrones(add, reduced) {
     drones.length = shots.length = 0;
     delay = 1.25;
     nextEdge = 0;
+    fatalShot = null;
   }
 
   function position(el, x, y) {
@@ -33,9 +35,8 @@ export function createDrones(add, reduced) {
       dx: left ? -1 : right ? 1 : 0, dy: left || right ? 0 : top ? -1 : 1 });
   }
 
-  function markHit(shot) {
-    shot.el.classList.add("is-fatal");
-    position(shot.el, shot.x, shot.y);
+  function drawTrail(shot) {
+    let index = 0;
     // Draw the last part of the actual flight, including any nearby ricochet.
     let end = shot, remaining = 68;
     for (let i = shot.turns.length - 1; i >= 0 && remaining > 0; i--) {
@@ -43,7 +44,7 @@ export function createDrones(add, reduced) {
       const dx = turn.x - end.x, dy = turn.y - end.y;
       const length = Math.min(remaining, Math.hypot(dx, dy));
       if (length > 0) {
-        const segment = document.createElement("i");
+        const segment = shot.el.children[index++] || document.createElement("i");
         segment.className = "descent-hit-trail";
         segment.style.left = `calc(50% + ${end.x - shot.x}px)`;
         segment.style.top = `calc(50% + ${end.y - shot.y}px)`;
@@ -51,11 +52,12 @@ export function createDrones(add, reduced) {
         segment.style.rotate = Math.atan2(dy, dx) + "rad";
         segment.style.setProperty("--trail-start", remaining / 68);
         segment.style.setProperty("--trail-end", (remaining - length) / 68);
-        shot.el.append(segment);
+        if (!segment.parentNode) shot.el.append(segment);
         remaining -= length;
       }
       end = turn;
     }
+    while (shot.el.children.length > index) shot.el.lastElementChild.remove();
   }
 
   function advance(shot, distance, width, height, x, y, protectedPlayer) {
@@ -76,7 +78,7 @@ export function createDrones(add, reduced) {
         const contact = clamp(along - Math.sqrt(Math.max(0, radius ** 2 - across ** 2)), 0, step);
         shot.x += contact * shot.dx;
         shot.y += contact * shot.dy;
-        markHit(shot);
+        position(shot.el, shot.x, shot.y);
         return true;
       }
       shot.x += step * shot.dx; shot.y += step * shot.dy;
@@ -96,9 +98,15 @@ export function createDrones(add, reduced) {
     if (width <= SHOT_RADIUS * 2 || height <= SHOT_RADIUS * 2) return false;
     const progress = Math.min(1, elapsed / SPEED_RAMP_SECONDS);
     const eased = progress * progress * (3 - 2 * progress);
-    const distance = (INITIAL_SPEED + (TOP_SPEED - INITIAL_SPEED) * eased) * dt;
+    const speed = INITIAL_SPEED + (TOP_SPEED - INITIAL_SPEED) * eased;
     for (const shot of shots) {
-      if (advance(shot, distance, width, height, x, y, protectedPlayer)) return true;
+      if (advance(shot, speed * dt, width, height, x, y, protectedPlayer)) {
+        fatalShot = shot;
+        impactSpeed = speed * .24;
+        shot.el.classList.add("is-fatal");
+        drawTrail(shot);
+        return true;
+      }
     }
 
     const visible = y >= 0 && y <= height;
@@ -130,5 +138,10 @@ export function createDrones(add, reduced) {
     return false;
   }
 
-  return { tick, reset };
+  function playImpact(dt, width, height) {
+    if (!fatalShot || width <= SHOT_RADIUS * 2 || height <= SHOT_RADIUS * 2) return;
+    advance(fatalShot, impactSpeed * dt, width, height, 0, 0, true);
+    drawTrail(fatalShot);
+  }
+  return { tick, reset, playImpact };
 }

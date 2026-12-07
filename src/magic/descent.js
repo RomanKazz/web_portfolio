@@ -5,7 +5,7 @@ import { createStars, STAR_GLYPH } from "./stars";
 import { createDrones } from "./drones";
 
 const SIZE = 24, STEP = 1 / 120;
-const HIT_PAUSE_MS = 250;
+const IMPACT_SECONDS = .64;
 const TUTORIAL_HOLD_SECONDS = 3;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
@@ -31,7 +31,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   let landingAge = 1, reboundHeight = 0;
   let collected = 0;
   let protection = 0;
-  let resultTimer = null;
+  let impactElapsed = null;
+  const impactZoom = [];
   let frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
@@ -120,7 +121,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   function release(id) { keys.delete(id); }
   function clearInput() { keys.clear(); buffer = 0; }
   window.addEventListener("keydown", e => {
-    if (e.key === "Escape" && (!over || resultTimer !== null)) { e.preventDefault(); onExit(); return; }
+    if (e.key === "Escape" && (!over || impactElapsed !== null)) { e.preventDefault(); onExit(); return; }
     if (!keyMap[e.code] || over || e.metaKey || e.ctrlKey || e.altKey || (e.code === "Space" && e.target.closest("button"))) return;
     e.preventDefault(); press(e.code, keyMap[e.code]);
   }, options);
@@ -133,7 +134,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   window.addEventListener("resize", invalidate, options);
   root.addEventListener("load", invalidate, { ...options, capture: true });
   document.fonts.addEventListener("loadingdone", invalidate, options);
-  window.addEventListener("wheel", e => {if (!over || resultTimer !== null) e.preventDefault();}, { ...options, passive: false });
+  window.addEventListener("wheel", e => {if (!over || impactElapsed !== null) e.preventDefault();}, { ...options, passive: false });
 
   function particles(force) {
     if (reduced) return;
@@ -167,6 +168,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
 
   function lose() {
     over = true;
+    impactElapsed = 0;
     onTutorial(false);
     arrow?.classList.remove("is-visible");
     clearInput();
@@ -291,6 +293,33 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     const hop = ground && !reduced ? 4 * reboundHeight * phase * (1 - phase) : 0;
     player.style.transform = `translate(${x}px,${y + springs.depth(ground) - hop}px) scale(${facing * (1 + s)},${1 - s})`;
   }
+  function zoomToPlayer() {
+    const dot = player.getBoundingClientRect();
+    const cx = dot.left + dot.width / 2, cy = dot.top + dot.height / 2;
+    for (const surface of [root, layer]) {
+      const box = surface.getBoundingClientRect();
+      const origin = (cx - box.left) + "px " + (cy - box.top) + "px";
+      impactZoom.push(surface.animate([
+        { transformOrigin: origin, transform: "scale(1)" },
+        { transformOrigin: origin, transform: "scale(1.5)" },
+      ], { duration: 540, easing: "cubic-bezier(.22,.68,.26,1)", fill: "forwards" }));
+    }
+  }
+  function resetImpactZoom() {
+    for (const animation of impactZoom.splice(0)) animation.cancel();
+  }
+  function impactFrame(now) {
+    const dt = document.hidden ? 0 : Math.min((now - (prevTime ?? now)) / 1000, .05);
+    prevTime = now;
+    impactElapsed += dt;
+    if (!reduced) drones.playImpact(dt, html.clientWidth, innerHeight);
+    if (impactElapsed >= (reduced ? .22 : IMPACT_SECONDS)) {
+      impactElapsed = null;
+      onLose(collected);
+      return;
+    }
+    frameId = requestAnimationFrame(impactFrame);
+  }
   function frame(now) {
     if (dirty) {
       dirty = false; springs.reset(); measure();
@@ -303,10 +332,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     while (accumulator >= STEP && !over) { tick(STEP); accumulator -= STEP; }
     if (over) {
       render();
-      resultTimer = window.setTimeout(() => {
-        resultTimer = null;
-        onLose(collected);
-      }, HIT_PAUSE_MS);
+      if (!reduced) zoomToPlayer();
+      frameId = requestAnimationFrame(impactFrame);
       return;
     }
     // A little camera slack keeps short hops from shaking the whole page.
@@ -354,9 +381,9 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   }
   return { press, release,
     restart() {
-      clearTimeout(resultTimer);
       cancelAnimationFrame(frameId);
-      resultTimer = prevTime = null;
+      resetImpactZoom();
+      impactElapsed = prevTime = null;
       accumulator = 0;
       layer.classList.remove("is-hit");
       over = playing = false; checkpoint = first; time = 0;
@@ -373,7 +400,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       frameId = requestAnimationFrame(frame);
     },
     stop() {
-      clearTimeout(resultTimer);
+      resetImpactZoom();
       cancelLaunch?.();
       cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); panelObserver.disconnect(); springs.reset();
       restoreText();

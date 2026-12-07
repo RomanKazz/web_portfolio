@@ -45,7 +45,7 @@ function Dialog({ children, close, onKeyDown, signInLabel }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  return <dialog className={signInLabel ? "magic-dialog magic-sign-in" : "magic-dialog"} ref={ref}
+  return <dialog className={signInLabel ? "magic-dialog magic-sign-in" : "magic-dialog magic-result"} ref={ref}
     aria-label={signInLabel} aria-labelledby={signInLabel ? undefined : "magic-title"} onKeyDown={onKeyDown}
     onClick={e => { if (signInLabel && e.target === e.currentTarget) close(); }}
     onCancel={e => { e.preventDefault(); close(); }}>

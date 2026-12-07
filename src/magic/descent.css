@@ -7,6 +7,16 @@
   border-radius:20px; box-shadow:5px 6px var(--shadow);
 }
 .magic-dialog::backdrop { background:#15110db0; }
+@media (prefers-reduced-motion:no-preference) {
+  .magic-result[open] { animation:result-appear 320ms cubic-bezier(.18,.78,.25,1) both; }
+  .magic-result[open]::backdrop { animation:result-dim 240ms ease-out both; }
+  .is-hit .descent-dot { transition:filter 170ms ease-out; }
+}
+@keyframes result-appear {
+  from { transform:scale(0); opacity:0; }
+  to { transform:scale(1); opacity:1; }
+}
+@keyframes result-dim { from { opacity:0; } to { opacity:1; } }
 .magic-dialog.magic-sign-in { width:fit-content; max-width:calc(100% - 32px); }
 .magic-sign-in:has(> a:only-child) { padding:6px; background:transparent; border:0; box-shadow:none; }
 .magic-dialog h2 { font-size:clamp(28px,5vw,39px); line-height:1.04; letter-spacing:-.05em; max-width:9em; margin:6px 0 16px; }
@@ -171,6 +181,8 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
   border-radius:3px; pointer-events:none;
   background:linear-gradient(to right, rgb(225 68 54 / var(--trail-start)), rgb(225 68 54 / var(--trail-end)));
 }
+.is-hit .descent-dot { filter:grayscale(1); }
+.is-hit .descent-sky { z-index:5; }
 .descent-shot.is-fatal { z-index:4; outline:2px solid #ed5742; outline-offset:2px; }
 .is-hit .descent-shot:not(.is-fatal),.is-hit .descent-drone { opacity:.32; }
 

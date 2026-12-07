@@ -20,7 +20,7 @@ export const messages = {
   interests: ["Интересуюсь программированием, искусственным интеллектом и дизайном интерфейсов. Люблю изучать новые технологии, разбираться в сложных задачах и создавать собственные проекты.", "I’m interested in programming, artificial intelligence and interface design. I enjoy picking up new technologies, working through tricky problems and building my own projects."],
   motivation: ["Для меня программирование прежде всего способ воплощать идеи в жизнь.", "For me, programming is a way to bring ideas to life."],
   screenshotLink: ["Открыть скриншот Fortbonk в полном размере (новая вкладка)", "Open the full-size Fortbonk screenshot in a new tab"],
-  screenshotAlt: ["Fortbonk: деревянная база с орудиями, вид от первого лица", "A first-person view of a wooden base with turrets in Fortbonk"],
+  screenshotAlt: ["Деревянная башня с ловушками у подножия в Fortbonk, вид от первого лица", "A first-person view of a wooden tower surrounded by traps in Fortbonk"],
   fortbonkIntro: ["Делаю игру от первого лица, сочетающую survivors-like и tower defense. Днём собираешь ресурсы и постепенно строишь базу, ночью защищаешь её от волн врагов.", "I’m making a first-person game that combines survivors-like action and tower defense. By day you gather resources and build your base. At night you defend it from waves of enemies."],
   tech: ["Технологии проекта", "Project technologies"],
   showLess: ["Свернуть", "Show less"],

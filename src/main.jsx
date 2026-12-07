@@ -150,8 +150,8 @@ function App() {
                 src={`${import.meta.env.BASE_URL}fortbonk.png`}
                 alt={t("screenshotAlt")}
                 loading="lazy"
-                width="2044"
-                height="1248"
+                width="1920"
+                height="1200"
               />
             </a>
             <div className="game-notes">

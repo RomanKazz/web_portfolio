@@ -1,7 +1,7 @@
 import { launchFromButton } from "./launch";
 import { measurePlatforms } from "./platforms";
 import { createSprings } from "./springs";
-import { createStars, STAR_GLYPH } from "./stars";
+import { createStars } from "./stars";
 import { createDrones } from "./drones";
 
 const SIZE = 24, STEP = 1 / 120;
@@ -23,7 +23,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     if (animation.effect?.getKeyframes().some(k => k.translate)) animation.finish();
   }
 
-  let surfaces, first, goal, ground, checkpoint, floor, width, height;
+  let surfaces, first, goal, ground, checkpoint, floor, width, height, viewHeight;
   let x, y, vx = 0, vy = 0, camera = previousScroll;
   let time = 0, facing = 1, grace = 0, buffer = 0;
   let squash = 0, squashSpeed = 0, playing = false, over = false, dirty = false;
@@ -33,7 +33,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   let protection = 0;
   let impactElapsed = null;
   const impactZoom = [];
-  let frameId, prevTime, accumulator = 0;
+  let frameId, prevTime;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
   const held = action => [...keys.values()].includes(action);
@@ -54,6 +54,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       throw Error("Missing start or finish in portfolio");
     }
     width = html.clientWidth;
+    viewHeight = window.innerHeight;
     height = html.scrollHeight;
     floor = { x: 0, y: height, width, slope: 0 };
     const same = old => surfaces.find(s => s.node === old?.node && s.offset === old.offset);
@@ -162,7 +163,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     if (surface === goal) {
       checkpoint = first;
       clearInput(); spawn(first);
-      camera = clamp(y - innerHeight * .4, 0, Math.max(0, height - innerHeight));
+      camera = clamp(y - viewHeight * .4, 0, Math.max(0, height - viewHeight));
     }
   }
 
@@ -180,7 +181,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     burst.style.left = star.x + "px";
     burst.style.top = star.y + "px";
     if (!reduced) {
-      add("pickup-flash descent-star-glyph", burst).textContent = STAR_GLYPH;
+      add("pickup-flash descent-star-glyph", burst);
       for (let i = 0; i < 6; i++) {
         const spark = add("pickup-spark", burst);
         spark.style.setProperty("--angle", (i * 60 + 15) + "deg");
@@ -188,7 +189,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       }
     }
     const label = add("pickup-points", burst);
-    label.textContent = (star.secret ? t("secret") + " " : "") + "+1 " + STAR_GLYPH;
+    label.textContent = (star.secret ? t("secret") + " " : "") + "+1 ";
+    add("descent-star-glyph", label);
     label.animate([
       { opacity: 1, translate: "-50% -100%" },
       { opacity: 1, offset: .48 },
@@ -264,8 +266,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
           }
         }
         if (hit) land(hit, nearest);
-        else if (y + SIZE >= height && checkpoint.y >= goal.y - innerHeight) land(floor, height);
-        else if (y > height || y - checkpoint.y > Math.max(innerHeight, 800)) {
+        else if (y + SIZE >= height && checkpoint.y >= goal.y - viewHeight) land(floor, height);
+        else if (y > height || y - checkpoint.y > Math.max(viewHeight, 800)) {
           respawn();
         }
       }
@@ -275,7 +277,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     squash += squashSpeed * dt;
     if (!over) {
       stars.collect(x + SIZE / 2, y + SIZE / 2, pickup);
-      if (playing && drones.tick(dt, time, x + SIZE / 2, y + SIZE / 2 - camera, width, innerHeight, protection > 0)) {
+      if (playing && drones.tick(dt, time, x + SIZE / 2, y + SIZE / 2 - camera, width, viewHeight, protection > 0)) {
         lose();
         return;
       }
@@ -283,9 +285,11 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     springs.tick(dt, ground);
   }
   function render() {
-    world.style.transform = `translateY(${-scrollY}px)`;
-    springs.paint();
-    if (!over) stars.guide(scrollY, width, innerHeight, panels, x + SIZE / 2, y + SIZE / 2 - scrollY);
+    const scroll = scrollY;
+    world.style.transform = `translateY(${-scroll}px)`;
+    springs.paint(scroll, viewHeight);
+    drones.paint();
+    if (!over) stars.guide(scroll, width, viewHeight, panels, x + SIZE / 2, y + SIZE / 2 - scroll);
     player.classList.toggle("is-protected", protection > 0);
     const s = reduced ? 0 : clamp(squash, -.22, .31);
     // The small visual rebound never locks out the next jump or drop.
@@ -312,7 +316,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     const dt = document.hidden ? 0 : Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
     impactElapsed += dt;
-    if (!reduced) drones.playImpact(dt, html.clientWidth, innerHeight);
+    if (!reduced) drones.playImpact(dt, width, viewHeight);
     if (impactElapsed >= (reduced ? .22 : IMPACT_SECONDS)) {
       impactElapsed = null;
       onLose(collected);
@@ -328,8 +332,9 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     }
     const dt = document.hidden ? 0 : Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
-    accumulator += dt;
-    while (accumulator >= STEP && !over) { tick(STEP); accumulator -= STEP; }
+    // Cover the full display interval, keeping each collision step at most 1/120 s.
+    const steps = Math.ceil(dt / STEP);
+    for (let i = 0; i < steps && !over; i++) tick(dt / steps);
     if (over) {
       render();
       if (!reduced) zoomToPlayer();
@@ -338,10 +343,10 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     }
     // A little camera slack keeps short hops from shaking the whole page.
     const feet = y + SIZE;
-    const target = clamp(clamp(camera, feet - innerHeight * .49, feet - innerHeight * .33),
-      0, Math.max(0, height - innerHeight));
+    const target = clamp(clamp(camera, feet - viewHeight * .49, feet - viewHeight * .33),
+      0, Math.max(0, height - viewHeight));
     camera += (target - camera) * (1 - Math.exp(-7 * dt));
-    window.scrollTo({ top: camera, behavior: "instant" });
+    if (Math.abs(scrollY - camera) >= .5) window.scrollTo({ top: camera, behavior: "instant" });
     render();
     frameId = requestAnimationFrame(frame);
   }
@@ -366,8 +371,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   function beginPlay() {
     cancelLaunch = null;
     onTutorial(true);
-    camera = clamp(scrollY, Math.max(0, y + SIZE - innerHeight * .49), Math.max(0, y + SIZE - innerHeight * .33));
-    window.scrollTo({ top: camera, behavior: "instant" });
+    camera = clamp(scrollY, Math.max(0, y + SIZE - viewHeight * .49), Math.max(0, y + SIZE - viewHeight * .33));
+    if (Math.abs(scrollY - camera) >= .5) window.scrollTo({ top: camera, behavior: "instant" });
     render();
     frameId = requestAnimationFrame(frame);
   }
@@ -384,7 +389,6 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       cancelAnimationFrame(frameId);
       resetImpactZoom();
       impactElapsed = prevTime = null;
-      accumulator = 0;
       layer.classList.remove("is-hit");
       over = playing = false; checkpoint = first; time = 0;
       collected = 0;
@@ -393,7 +397,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       moving = springs.prepareTerrain(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
       clearInput(); spawnOnIntroDivider();
-      camera = clamp(y - innerHeight * .44, 0, Math.max(0, height - innerHeight));
+      camera = clamp(y - viewHeight * .44, 0, Math.max(0, height - viewHeight));
       window.scrollTo({ top: camera, behavior: "instant" });
       stars.layout(surfaces, width, first, goal, x, y, true); onStars(collected);
       render();

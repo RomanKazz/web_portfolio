@@ -77,10 +77,12 @@ export function createSprings(reduced) {
         }
       }
     },
-    paint() {
+    paint(scroll, viewportHeight) {
       for (const [surface, s] of active) {
         const m = surface.motion;
         const dy = m ? surface.y - m.baseY : 0;
+        if (surface.bounds.bottom + dy < scroll - 64 ||
+            surface.bounds.top + dy > scroll + viewportHeight + 64) continue;
         const offset = (dy + s.depth).toFixed(2) + "px";
         s.element.style[s.property] = s.isText ? offset : "0 " + offset;
       }

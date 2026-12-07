@@ -4,7 +4,6 @@ const MARGIN = 19;
 const GUIDE_SIZE = 65;
 const EDGE = Math.ceil(GUIDE_SIZE / 2) + 16;
 const PANEL_GAP = Math.ceil(GUIDE_SIZE / 2) + 8;
-export const STAR_GLYPH = "✦";
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 // Intersect the ray from the player to the star with the inset viewport.
@@ -68,7 +67,6 @@ function findSpots(surfaces, width, first, goal) {
 export function createStars(world, arrow) {
   const el = document.createElement("span");
   el.className = "descent-star descent-star-glyph";
-  el.textContent = STAR_GLYPH;
   arrow?.style.setProperty("--guide-size", GUIDE_SIZE + "px");
   world.append(el);
   let spots = [], active = null;

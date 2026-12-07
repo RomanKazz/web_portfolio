@@ -1,5 +1,5 @@
-const INITIAL_SPEED = 294, TOP_SPEED = 812, SHOT_RADIUS = 8.25;
-const SPEED_RAMP_SECONDS = 40;
+const INITIAL_SPEED = 294, TOP_SPEED = 690.2, SHOT_RADIUS = 8.25;
+const SPEED_RAMP_SECONDS = 30;
 const PLAYER_HIT_RADIUS = 7.5;
 const edges = ["right", "bottom", "left", "top"];
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -78,7 +78,6 @@ export function createDrones(add, reduced) {
         const contact = clamp(along - Math.sqrt(Math.max(0, radius ** 2 - across ** 2)), 0, step);
         shot.x += contact * shot.dx;
         shot.y += contact * shot.dy;
-        position(shot.el, shot.x, shot.y);
         return true;
       }
       shot.x += step * shot.dx; shot.y += step * shot.dy;
@@ -90,7 +89,6 @@ export function createDrones(add, reduced) {
       }
       remaining -= step;
     }
-    position(shot.el, shot.x, shot.y);
     return false;
   }
 
@@ -124,13 +122,12 @@ export function createDrones(add, reduced) {
       }
       const slide = reduced ? 0 : 44 * Math.max(0, 1 - d.age / .32, (d.age - 1.05) / .30);
       const originX = clamp(d.x, 0, width) + slide * d.dx, originY = clamp(d.screenY, 0, height) + slide * d.dy;
-      position(d.el, originX, originY);
+      d.drawX = originX; d.drawY = originY;
       if (!d.fired && d.age >= .5 && d.age < 1.05 && visible) {
         const angle = Math.atan2(y - originY, x - originX);
         const shot = { el: add("descent-shot"), x: originX, y: originY,
           turns: [{ x: originX, y: originY }], dx: Math.cos(angle), dy: Math.sin(angle) };
         shot.el.style.width = SHOT_RADIUS * 2 + "px";
-        position(shot.el, shot.x, shot.y);
         shots.push(shot);
         d.fired = true;
       }
@@ -138,10 +135,16 @@ export function createDrones(add, reduced) {
     return false;
   }
 
+  function paint() {
+    for (const d of drones) position(d.el, d.drawX, d.drawY);
+    for (const shot of shots) position(shot.el, shot.x, shot.y);
+  }
+
   function playImpact(dt, width, height) {
     if (!fatalShot || width <= SHOT_RADIUS * 2 || height <= SHOT_RADIUS * 2) return;
     advance(fatalShot, impactSpeed * dt, width, height, 0, 0, true);
+    position(fatalShot.el, fatalShot.x, fatalShot.y);
     drawTrail(fatalShot);
   }
-  return { tick, reset, playImpact };
+  return { tick, paint, reset, playImpact };
 }

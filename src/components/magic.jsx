@@ -3,7 +3,6 @@ import { useLanguage } from "@/language";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, LogOut, X } from "lucide-react";
-import { STAR_GLYPH } from "../magic/stars";
 import { startDescent } from "../magic/descent";
 import "../magic/descent.css";
 
@@ -32,7 +31,7 @@ function LandingTutorial({ visible }) {
     </span>
     <span>{t("move")}</span>
     <span className="tutorial-objectives">
-      <span>{t("collect")} <b className="descent-star-glyph">{STAR_GLYPH}</b></span>
+      <span>{t("collect")} <i className="descent-star-glyph" /></span>
       <span>{t("dodge")} <i className="tutorial-shot" /></span>
     </span>
   </div>, document.getElementById("about"));
@@ -178,7 +177,7 @@ export function Magic() {
           <dl className="descent-scores">
             <div><dt>{t("best")}</dt><dd>{best}</dd></div>
             <div>
-              <dt><span className="hud-star" aria-hidden="true">{STAR_GLYPH}</span><span className="sr-only">{t("starsCollected")}</span></dt>
+              <dt><span className="hud-star descent-star-glyph" aria-hidden="true" /><span className="sr-only">{t("starsCollected")}</span></dt>
               <dd key={stars} className="descent-count" data-picked={stars ? "" : undefined}>{stars}</dd>
             </div>
           </dl>
@@ -189,7 +188,7 @@ export function Magic() {
           <button onClick={exit} aria-label={t("exitGame")} title={t("exitShortcut")}><X size={18}/></button>
         </div>
         <span ref={arrow} className="descent-guide" aria-hidden="true">
-          <span className="descent-guide-star descent-star-glyph">{STAR_GLYPH}</span>
+          <span className="descent-guide-star"><i className="descent-star-glyph" /></span>
         </span>
         <div className="descent-pad">
           {[[ArrowLeft,"left",t("left")],[ArrowRight,"right",t("right")],[ArrowDown,"drop",t("drop")],[ArrowUp,"jump",t("jump")]].map(([Icon,key,label]) =>
@@ -206,7 +205,7 @@ export function Magic() {
       }}>
         <button className="magic-close" onClick={exit} aria-label={t("portfolio")} title={t("portfolio")}><X size={18}/></button>
         <h2 id="magic-title">{t("gameOver")}<span className="sr-only">. {t("hitByShot")}</span></h2>
-        <p className="descent-final-score"><span className="sr-only">{t("starsCollected")} </span><strong>{result}</strong> <span className="descent-star-glyph" aria-hidden="true">{STAR_GLYPH}</span></p>
+        <p className="descent-final-score"><span className="sr-only">{t("starsCollected")} </span><strong>{result}</strong> <span className="descent-star-glyph" aria-hidden="true" /></p>
         {saveFailed && <p role="status">{t("saveFailed")} <button className="record-retry" onClick={() => setRetry(n => n + 1)}>{t("retry")}</button></p>}
         <button className="magic-primary" aria-keyshortcuts="R" title={t("playAgain") + " (R)"} onClick={replay}>{t("playAgain")}</button>
       </Dialog>}

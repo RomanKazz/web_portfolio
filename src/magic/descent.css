@@ -76,6 +76,9 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
   position:fixed; z-index:10; translate:-50% -50%; pointer-events:none;
   width:var(--guide-size); height:var(--guide-size);
   opacity:0; transition:opacity 320ms ease-in-out;
+  /* Outline and shade the joined silhouette so no line crosses the base of the tip. */
+  filter:drop-shadow(1px 0 var(--bg)) drop-shadow(-1px 0 var(--bg))
+    drop-shadow(0 1px var(--bg)) drop-shadow(0 -1px var(--bg)) drop-shadow(2px 3px var(--shadow));
 }
 .descent-guide.is-visible { opacity:1; }
 @starting-style {
@@ -84,20 +87,13 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 @media (prefers-reduced-motion:reduce) {
   .descent-guide { transition-duration:80ms; }
 }
-.descent-guide::before,
-.descent-guide::after {
-  content:""; position:absolute; inset:0; rotate:var(--pin-turn,0rad);
-}
 .descent-guide::before {
-  clip-path:polygon(31% 78%,69% 78%,50% 100%); background:var(--bg);
-}
-.descent-guide::after {
-  clip-path:polygon(36% 79%,64% 79%,50% 96%); background:var(--fg);
+  content:""; position:absolute; z-index:0; inset:-4px; rotate:var(--pin-turn,0rad);
+  clip-path:polygon(33% 69%,67% 69%,50% 100%); background:var(--fg);
 }
 .descent-guide .descent-guide-star {
-  position:absolute; inset:18%; display:grid; place-items:center;
-  border-radius:12px; border:2px solid var(--bg);
-  background:var(--fg); box-shadow:2px 3px var(--shadow); filter:none;
+  position:absolute; z-index:1; inset:18%; display:grid; place-items:center;
+  border-radius:12px; background:var(--fg); filter:none;
   -webkit-text-stroke:2px #513516;
 }
 .descent-pad { display:none; }

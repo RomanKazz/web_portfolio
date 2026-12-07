@@ -41,19 +41,18 @@ function findSpots(surfaces, width, heroBottom, goal) {
   }));
   const spots = [];
   for (const surface of surfaces) {
-    const secret = surface.node.matches?.(".powerlifting-total strong") === true;
-    if ((surface.motion && !secret) || surface.y < heroBottom || surface.y >= goal.y - 16) continue;
+    if (surface.motion || surface.y < heroBottom || surface.y >= goal.y - 16) continue;
     const fractions = surface.width > 100 ? [.18, .5, .82] : [.5];
     for (const fraction of fractions) {
       const x = surface.x + surface.width * fraction;
       if (x < MARGIN || x > width - MARGIN) continue;
-      const top = (surface.motion?.baseY ?? surface.y) + surface.width * fraction * surface.slope;
+      const top = surface.y + surface.width * fraction * surface.slope;
       // Each candidate is within a normal jump from its supporting ledge.
       for (const lift of [38, 55, 72]) {
         const y = top - lift;
         if (y - MARGIN < heroBottom || obstacles.some(r => x + MARGIN > r.left && x - MARGIN < r.right &&
             y + MARGIN > r.top && y - MARGIN < r.bottom)) continue;
-        spots.push({ x, y, surface, fraction, lift, secret });
+        spots.push({ x, y, surface, fraction, lift });
       }
     }
   }

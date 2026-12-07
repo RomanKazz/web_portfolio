@@ -141,7 +141,7 @@ export function Magic() {
     if (!course) return;
     try {
       engine.current = startDescent(course, {
-        t, onTutorial: setTutorial, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
+        onTutorial: setTutorial, onLose: setResult, onExit: exit, arrow: arrow.current, trigger: button.current,
         onStars(value) {
           setStars(value);
           setEarnedBest(previous => Math.max(previous, value));
@@ -154,7 +154,7 @@ export function Magic() {
       setCourse(null);
     }
     return () => { engine.current?.stop(); engine.current = null; };
-  }, [course, t]);
+  }, [course]);
 
   return <>
     <button ref={button} className="text-link magic-trigger" onClick={activate} disabled={pending}>

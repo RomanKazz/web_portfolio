@@ -11,7 +11,7 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "drop", KeyS: "drop" };
 
-export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, onTutorial, t }) {
+export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, onTutorial }) {
   const root = document.getElementById("root");
   const html = document.documentElement;
   const previousScroll = scrollY;
@@ -190,7 +190,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       }
     }
     const label = add("pickup-points", burst);
-    label.textContent = (star.secret ? t("secret") + " " : "") + "+1 ";
+    label.textContent = "+1 ";
     add("descent-star-glyph", label);
     label.animate([
       { opacity: 1, translate: "-50% -100%" },

@@ -152,8 +152,7 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 }
 .pickup-points {
   position:absolute; left:0; top:-10px; white-space:nowrap;
-  font-size:14px; font-weight:800; white-space:nowrap; z-index:5;
-  padding:2px 6px; border-radius:5px; background:var(--bg); color:var(--fg);
+  font-size:14px; font-weight:800; color:var(--fg); z-index:5;
 }
 .descent-final-score strong { color:var(--fg); font-size:32px; line-height:1; }
 .record-retry { border:none; padding:0; background:none; color:inherit; text-decoration:underline; cursor:pointer; }

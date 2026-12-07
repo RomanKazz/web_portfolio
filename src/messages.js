@@ -96,7 +96,6 @@ export const messages = {
   move: ["Двигайся", "Move"],
   dodge: ["Уворачивайся от", "Dodge"],
   collect: ["Собирай", "Collect"],
-  secret: ["Секрет!", "Secret!"],
   controlsHint: ["A и D — в стороны, W — прыжок, S — спуск. Собирай звёзды и уворачивайся от красных шариков.", "Move with A and D, jump with W and drop with S. Collect stars and dodge the red shots."],
   touchHint: ["Двигайся, прыгай и спускайся стрелками на экране. Собирай звёзды и уворачивайся от красных шариков.", "Use the on-screen arrows to move, jump and drop. Collect stars and dodge the red shots."],
   loginSetup: ["Для входа ещё нужно настроить Яндекс ID.", "Yandex ID sign-in still needs to be configured."],

@@ -26,7 +26,7 @@ client_secret = os.getenv("YANDEX_CLIENT_SECRET")
 
 def magic_prompt(message):
     session["magic_message"] = message
-    return redirect("/?magic=login")
+    return redirect("/magic")
 
 
 @app.after_request
@@ -39,7 +39,12 @@ def private_pages(response):
 
 @app.get("/magic")
 def magic():
-    return redirect("/?magic=open")
+    info = auth_session()
+    if info["authenticated"]:
+        info["course"] = json.loads((ROOT / "templates/descent.json").read_text())
+    state = f'<script type="application/json" id="magic-session">{htmlsafe_json_dumps(info)}</script>'
+    html = (ROOT / "dist/index.html").read_text()
+    return html.replace("</head>", state + "</head>", 1)
 
 
 @app.get("/magic/level")
@@ -125,7 +130,7 @@ def finish_login():
     session.clear()
     session["user"] = user
     session["logout_token"] = secrets.token_urlsafe(32)
-    return redirect("/?magic=ready")
+    return redirect("/magic")
 
 
 @app.post("/auth/logout")
@@ -140,12 +145,9 @@ def logout():
 @app.get("/")
 @app.get("/index.html")
 def home():
-    info = auth_session()
-    if info["authenticated"]:
-        info["course"] = json.loads((ROOT / "templates/descent.json").read_text())
-    state = f'<script type="application/json" id="magic-session">{htmlsafe_json_dumps(info)}</script>'
-    html = (ROOT / "dist/index.html").read_text()
-    return html.replace("</head>", state + "</head>", 1)
+    if "magic" in request.args:
+        return redirect("/magic")
+    return send_from_directory(ROOT / "dist", "index.html")
 
 
 @app.get("/<path:asset>")

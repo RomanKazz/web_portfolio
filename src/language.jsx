@@ -14,7 +14,7 @@ export function LanguageProvider({ children }) {
   const t = translations[language];
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = t("pageTitle");
+    document.title = location.pathname === "/magic" ? t("gameName") + " | Magic" : t("pageTitle");
     document.querySelector('meta[name="description"]').content = t("pageDescription");
     try { localStorage.setItem(preference, language); } catch {}
   }, [language, t]);

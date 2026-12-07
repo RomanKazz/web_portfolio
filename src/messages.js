@@ -76,8 +76,6 @@ export const messages = {
   starsCollected: ["Собрано звёзд", "Stars collected"],
   hitByShot: ["В тебя попал красный шарик.", "A red shot hit you."],
   gameOver: ["Игра окончена", "Game over"],
-  signedIn: ["Вход выполнен. Нажми Magic, чтобы начать спуск.", "You’re signed in. Press Magic to start."],
-  sessionFailed: ["Не удалось проверить вход. Нажми Magic ещё раз.", "Couldn’t check your sign-in. Press Magic to try again."],
   levelFailed: ["Не удалось загрузить уровень. Попробуй ещё раз.", "Couldn’t load the level. Try again."],
   refresh: ["Уровень не загрузился. Обнови страницу.", "Couldn’t start the level. Refresh the page."],
   close: ["Закрыть", "Close"],

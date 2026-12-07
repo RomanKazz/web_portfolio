@@ -7,8 +7,7 @@ import { startDescent } from "../magic/descent";
 import "../magic/descent.css";
 
 const hostedUrl = import.meta.env.VITE_MAGIC_URL;
-const mirror = hostedUrl && new URL(hostedUrl, location.href).origin !== location.origin;
-const loginUrl = mirror ? new URL("/auth/yandex", hostedUrl).href : "/auth/yandex";
+const magicUrl = hostedUrl ? new URL("/magic", hostedUrl).href : "/magic";
 
 // Flask includes the current session with the page. Vite development uses its proxy.
 const initialSession = JSON.parse(document.getElementById("magic-session")?.textContent || "null");
@@ -57,7 +56,6 @@ export function Magic() {
   const [dialog, setDialog] = useState(false);
   const [session, setSession] = useState({});
   const [notice, setNotice] = useState("");
-  const [pending, setPending] = useState(false);
   const [course, setCourse] = useState(null);
   const [stars, setStars] = useState(0);
   const [best, setBest] = useState(0);
@@ -67,21 +65,35 @@ export function Magic() {
   const [tutorial, setTutorial] = useState(false);
   const [result, setResult] = useState(null);
   const button = useRef(null), engine = useRef(null), hud = useRef(null);
-  const busy = useRef(false), arrow = useRef(null);
+  const arrow = useRef(null);
 
   useEffect(() => {
-    const url = new URL(location.href);
-    if (!url.searchParams.has("magic") || mirror) return;
+    if (location.pathname !== "/magic") return;
     const controller = new AbortController();
-    readSession(controller.signal).then(data => {
-        if (controller.signal.aborted) return;
-        setSession(data);
-        setNotice(serverNotices.get(data.message) || data.message || (data.authenticated ? "signedIn" : ""));
-        setDialog(!data.authenticated || Boolean(data.message));
-        url.searchParams.delete("magic");
-        history.replaceState(null, "", url.pathname + url.search + url.hash);
-        button.current?.focus({ preventScroll: true });
-      }).catch(e => { if (e.name !== "AbortError") setNotice("sessionFailed"); });
+    async function openGame() {
+      const auth = await readSession(controller.signal);
+      if (controller.signal.aborted) return;
+      setSession(auth);
+      if (!auth.authenticated) {
+        setNotice(serverNotices.get(auth.message) || auth.message || "");
+        setDialog(true);
+        return;
+      }
+      setBest(auth.bestStars ?? 0);
+      if (auth.course) {
+        setCourse(auth.course);
+        return;
+      }
+      const response = await fetch("/magic/level", { signal: controller.signal, cache: "no-store" });
+      if (response.status === 401) {
+        setDialog(true);
+        return;
+      }
+      if (!response.ok) throw Error("Level unavailable");
+      const level = await response.json();
+      if (!controller.signal.aborted) setCourse(level);
+    }
+    openGame().catch(() => { if (!controller.signal.aborted) setNotice("levelFailed"); });
     return () => controller.abort();
   }, []);
 
@@ -101,29 +113,6 @@ export function Magic() {
     return () => { active = false; };
   }, [earnedBest, best, session.logoutToken, retry]);
 
-  async function activate() {
-    if (busy.current) return;
-    if (mirror) { setDialog(true); return; }
-    busy.current = true;
-    setPending(true);
-    try {
-      const auth = await readSession();
-      setSession(auth);
-      if (!auth.authenticated) { setDialog(true); return; }
-      setBest(previous => Math.max(previous, auth.bestStars ?? 0));
-      if (auth.course) { setCourse(auth.course); return; }
-      const response = await fetch("/magic/level", { cache: "no-store" });
-      if (response.status === 401) {
-        setSession({ configured: auth.configured });
-        setDialog(true);
-      } else {
-        if (!response.ok) throw Error();
-        setCourse(await response.json());
-      }
-    } catch { setNotice("levelFailed"); }
-    finally { setPending(false); busy.current = false; }
-  }
-
   function replay() {
     setResult(null);
     engine.current?.restart();
@@ -131,11 +120,7 @@ export function Magic() {
   }
 
   function exit() {
-    setResult(null);
-    setCourse(null);
-    setTutorial(false);
-    setDialog(false);
-    requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+    location.replace("/");
   }
   useLayoutEffect(() => {
     if (!course) return;
@@ -157,14 +142,14 @@ export function Magic() {
   }, [course]);
 
   return <>
-    <button ref={button} className="text-link magic-trigger" onClick={activate} disabled={pending}>
+    <a ref={button} className="text-link magic-trigger" href={magicUrl}>
       Magic <ArrowUpRight size={14} />
-    </button>
+    </a>
     {notice && !dialog && <small className="magic-notice" role="status">{t(notice)}</small>}
     {createPortal(<>
       {dialog && <Dialog close={exit} signInLabel={t("signIn")}>
         {(notice || session.configured === false) && <p role="status">{notice ? t(notice) : t("loginUnavailable")}</p>}
-        {session.configured !== false && <a className="magic-primary" href={loginUrl}>{t("signIn")} <ArrowUpRight size={16}/></a>}
+        {session.configured !== false && <a className="magic-primary" href="/auth/yandex">{t("signIn")} <ArrowUpRight size={16}/></a>}
         {session.configured === false && <button className="magic-primary" onClick={exit}>{t("close")}</button>}
       </Dialog>}
       {course && <>

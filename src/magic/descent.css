@@ -83,15 +83,21 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 @media (prefers-reduced-motion:reduce) {
   .descent-guide { transition-duration:80ms; }
 }
-/* Only the orange pointer turns; the badge and its paper shadow stay upright. */
+.descent-guide::before,
 .descent-guide::after {
   content:""; position:absolute; inset:0; rotate:var(--pin-turn,0rad);
-  clip-path:polygon(40% 87%,60% 87%,50% 99%); background:var(--primary);
+}
+.descent-guide::before {
+  clip-path:polygon(31% 78%,69% 78%,50% 100%); background:var(--bg);
+}
+.descent-guide::after {
+  clip-path:polygon(36% 79%,64% 79%,50% 96%); background:var(--fg);
 }
 .descent-guide .descent-guide-star {
   position:absolute; inset:18%; display:grid; place-items:center;
-  border-radius:12px; border:1px solid var(--card-outline);
-  background:var(--bg); box-shadow:2px 3px var(--shadow); filter:none;
+  border-radius:12px; border:2px solid var(--bg);
+  background:var(--fg); box-shadow:2px 3px var(--shadow); filter:none;
+  -webkit-text-stroke:2px #513516;
 }
 .descent-pad { display:none; }
 @media (any-pointer:coarse),(max-width:640px) {

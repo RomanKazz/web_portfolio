@@ -265,7 +265,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     squash += squashSpeed * dt;
     if (!over) {
       stars.collect(x + SIZE / 2, y + SIZE / 2, pickup);
-      if (playing && drones.tick(dt, x + SIZE / 2, y + SIZE / 2 - camera, width, innerHeight, protection > 0)) {
+      if (playing && drones.tick(dt, time, x + SIZE / 2, y + SIZE / 2 - camera, width, innerHeight, protection > 0)) {
         lose();
         return;
       }

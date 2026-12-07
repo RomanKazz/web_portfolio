@@ -1,5 +1,5 @@
 const INITIAL_SPEED = 420, TOP_SPEED = 1160, SHOT_RADIUS = 8.25;
-const SPEED_RAMP_SECONDS = 115;
+const SPEED_RAMP_SECONDS = 40;
 const PLAYER_HIT_RADIUS = 7.5;
 const edges = ["right", "bottom", "left", "top"];
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -58,13 +58,12 @@ export function createDrones(add, reduced) {
     }
   }
 
-  function advance(shot, dt, width, height, x, y, protectedPlayer) {
+  function advance(shot, distance, width, height, x, y, protectedPlayer) {
     // Move in screen space so scrolling the portfolio never sweeps a wall through a shot.
     const right = width - SHOT_RADIUS, bottom = height - SHOT_RADIUS;
     shot.x = clamp(shot.x, SHOT_RADIUS, right);
     shot.y = clamp(shot.y, SHOT_RADIUS, bottom);
-    shot.speed += (TOP_SPEED - shot.speed) * -Math.expm1(-dt / SPEED_RAMP_SECONDS);
-    let remaining = shot.speed * dt;
+    let remaining = distance;
     while (remaining > 0) {
       const wallX = shot.dx ? ((shot.dx > 0 ? right : SHOT_RADIUS) - shot.x) / shot.dx : Infinity;
       const wallY = shot.dy ? ((shot.dy > 0 ? bottom : SHOT_RADIUS) - shot.y) / shot.dy : Infinity;
@@ -93,10 +92,13 @@ export function createDrones(add, reduced) {
     return false;
   }
 
-  function tick(dt, x, y, width, height, protectedPlayer) {
+  function tick(dt, elapsed, x, y, width, height, protectedPlayer) {
     if (width <= SHOT_RADIUS * 2 || height <= SHOT_RADIUS * 2) return false;
+    const progress = Math.min(1, elapsed / SPEED_RAMP_SECONDS);
+    const eased = progress * progress * (3 - 2 * progress);
+    const distance = (INITIAL_SPEED + (TOP_SPEED - INITIAL_SPEED) * eased) * dt;
     for (const shot of shots) {
-      if (advance(shot, dt, width, height, x, y, protectedPlayer)) return true;
+      if (advance(shot, distance, width, height, x, y, protectedPlayer)) return true;
     }
 
     const visible = y >= 0 && y <= height;
@@ -118,7 +120,7 @@ export function createDrones(add, reduced) {
       if (!d.fired && d.age >= .5 && d.age < 1.05 && visible) {
         const angle = Math.atan2(y - originY, x - originX);
         const shot = { el: add("descent-shot"), x: originX, y: originY,
-          turns: [{ x: originX, y: originY }], dx: Math.cos(angle), dy: Math.sin(angle), speed: INITIAL_SPEED };
+          turns: [{ x: originX, y: originY }], dx: Math.cos(angle), dy: Math.sin(angle) };
         shot.el.style.width = SHOT_RADIUS * 2 + "px";
         position(shot.el, shot.x, shot.y);
         shots.push(shot);

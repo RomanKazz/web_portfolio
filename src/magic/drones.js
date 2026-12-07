@@ -29,7 +29,11 @@ export function createDrones(add, reduced) {
     // Offset along the edge so a drone never materializes directly on the player.
     const across = clamp(x + (x < width / 2 ? 1 : -1) * Math.min(150, width * .35), 20, width - 20);
     const down = clamp(y + (y < height / 2 ? 1 : -1) * Math.min(135, height * .32), 22, height - 22);
-    drones.push({ el: add("descent-drone"), age: 0, fired: false,
+    const el = add("descent-drone");
+    const emitter = document.createElement("i");
+    emitter.className = "drone-emitter";
+    el.append(emitter);
+    drones.push({ el, age: 0, fired: false,
       x: left ? 20 : right ? width - 20 : across,
       screenY: left || right ? down : top ? 24 : height - 24,
       dx: left ? -1 : right ? 1 : 0, dy: left || right ? 0 : top ? -1 : 1 });
@@ -84,6 +88,7 @@ export function createDrones(add, reduced) {
       if (wallX <= step) { shot.x = shot.dx > 0 ? right : SHOT_RADIUS; shot.dx *= -1; }
       if (wallY <= step) { shot.y = shot.dy > 0 ? bottom : SHOT_RADIUS; shot.dy *= -1; }
       if (wallX <= step || wallY <= step) {
+        shot.el.style.setProperty("--flight-angle", Math.atan2(shot.dy, shot.dx) + "rad");
         shot.turns.push({ x: shot.x, y: shot.y });
         if (shot.turns.length > 4) shot.turns.shift();
       }
@@ -120,7 +125,9 @@ export function createDrones(add, reduced) {
       if (d.age >= 1.35) {
         d.el.remove(); drones.splice(i, 1); continue;
       }
-      const slide = reduced ? 0 : 44 * Math.max(0, 1 - d.age / .32, (d.age - 1.05) / .30);
+      const entry = Math.max(0, 1 - d.age / .32);
+      const exit = Math.max(0, (d.age - 1.05) / .30);
+      const slide = reduced ? 0 : 44 * (entry ** 3 + exit ** 2);
       const originX = clamp(d.x, 0, width) + slide * d.dx, originY = clamp(d.screenY, 0, height) + slide * d.dy;
       d.drawX = originX; d.drawY = originY;
       if (!d.fired && d.age >= .5 && d.age < 1.05 && visible) {
@@ -128,6 +135,10 @@ export function createDrones(add, reduced) {
         const shot = { el: add("descent-shot"), x: originX, y: originY,
           turns: [{ x: originX, y: originY }], dx: Math.cos(angle), dy: Math.sin(angle) };
         shot.el.style.width = SHOT_RADIUS * 2 + "px";
+        shot.el.style.setProperty("--flight-angle", angle + "rad");
+        d.el.style.setProperty("--recoil-x", -shot.dx * 5 + "px");
+        d.el.style.setProperty("--recoil-y", -shot.dy * 5 + "px");
+        d.el.classList.add("has-fired");
         shots.push(shot);
         d.fired = true;
       }

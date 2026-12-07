@@ -38,14 +38,14 @@ function LandingTutorial({ visible }) {
   </div>, document.getElementById("about"));
 }
 
-function Dialog({ children, close }) {
+function Dialog({ children, close, onKeyDown }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  return <dialog className="magic-dialog" ref={ref} aria-labelledby="magic-title"
+  return <dialog className="magic-dialog" ref={ref} aria-labelledby="magic-title" onKeyDown={onKeyDown}
     onCancel={e => { e.preventDefault(); close(); }}>
     {children}
   </dialog>;
@@ -123,6 +123,12 @@ export function Magic() {
     finally { setPending(false); busy.current = false; }
   }
 
+  function replay() {
+    setResult(null);
+    engine.current?.restart();
+    requestAnimationFrame(() => hud.current?.focus({ preventScroll: true }));
+  }
+
   function exit() {
     setResult(null);
     setCourse(null);
@@ -183,10 +189,6 @@ export function Magic() {
           <button onClick={exit} aria-label={t("exitGame")} title={t("exitShortcut")}><X size={18}/></button>
         </div>
         <span ref={arrow} className="descent-guide" aria-hidden="true">
-          <svg viewBox="0 0 36 36" fill="none" stroke="#302b26" strokeLinejoin="round">
-            <path d="M18 34 Q17 34 16 32.7 L7.7 22 A13 13 0 1 1 28.3 22 L20 32.7 Q19 34 18 34Z"
-              fill="#fff4dc" strokeWidth="2.6"/>
-          </svg>
           <span className="descent-guide-star descent-star-glyph">{STAR_GLYPH}</span>
         </span>
         <div className="descent-pad">
@@ -196,12 +198,17 @@ export function Magic() {
               onLostPointerCapture={e => engine.current?.release(e.pointerId)}><Icon size={20}/></button>)}
         </div>
       </>}
-      {result !== null && <Dialog close={exit}>
+      {result !== null && <Dialog close={exit} onKeyDown={e => {
+        if (e.code === "KeyR" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+          e.preventDefault();
+          replay();
+        }
+      }}>
         <button className="magic-close" onClick={exit} aria-label={t("portfolio")} title={t("portfolio")}><X size={18}/></button>
-        <h2 id="magic-title">{t("gameOver")}</h2>
+        <h2 id="magic-title">{t("gameOver")}<span className="sr-only">. {t("hitByShot")}</span></h2>
         <p className="descent-final-score"><span className="sr-only">{t("starsCollected")} </span><strong>{result}</strong> <span className="descent-star-glyph" aria-hidden="true">{STAR_GLYPH}</span></p>
         {saveFailed && <p role="status">{t("saveFailed")} <button className="record-retry" onClick={() => setRetry(n => n + 1)}>{t("retry")}</button></p>}
-        <button className="magic-primary" onClick={() => { setResult(null); engine.current?.restart(); hud.current?.focus({ preventScroll: true }); }}>{t("playAgain")}</button>
+        <button className="magic-primary" aria-keyshortcuts="R" title={t("playAgain") + " (R)"} onClick={replay}>{t("playAgain")}</button>
       </Dialog>}
     </>, document.body)}
   </>;

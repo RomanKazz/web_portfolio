@@ -73,7 +73,7 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-hud form { display:flex; margin:0; }
 .descent-guide {
   position:fixed; z-index:10; translate:-50% -50%; pointer-events:none;
-  width:var(--guide-size); height:var(--guide-size); rotate:var(--pin-turn,0rad);
+  width:var(--guide-size); height:var(--guide-size);
   opacity:0; transition:opacity 320ms ease-in-out;
 }
 .descent-guide.is-visible { opacity:1; }
@@ -83,9 +83,15 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 @media (prefers-reduced-motion:reduce) {
   .descent-guide { transition-duration:80ms; }
 }
-.descent-guide svg { width:100%; height:100%; display:block; }
-.descent-guide-star {
-  position:absolute; left:50%; top:40%; translate:-50% -50%; rotate:calc(0rad - var(--pin-turn,0rad));
+/* Only the orange pointer turns; the badge and its paper shadow stay upright. */
+.descent-guide::after {
+  content:""; position:absolute; inset:0; rotate:var(--pin-turn,0rad);
+  clip-path:polygon(40% 87%,60% 87%,50% 99%); background:var(--primary);
+}
+.descent-guide .descent-guide-star {
+  position:absolute; inset:18%; display:grid; place-items:center;
+  border-radius:12px; border:1px solid var(--card-outline);
+  background:var(--bg); box-shadow:2px 3px var(--shadow); filter:none;
 }
 .descent-pad { display:none; }
 @media (any-pointer:coarse),(max-width:640px) {
@@ -156,6 +162,14 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
   aspect-ratio:1; border-radius:50%; border:2px solid #822e32;
   background:#ffb3a3; box-shadow:0 0 0 1px #fff1de,0 0 6px #db5e50;
 }
+
+.descent-hit-trail {
+  position:absolute; height:4px; margin-top:-2px; transform-origin:left center;
+  border-radius:3px; pointer-events:none;
+  background:linear-gradient(to right, rgb(225 68 54 / var(--trail-start)), rgb(225 68 54 / var(--trail-end)));
+}
+.descent-shot.is-fatal { z-index:4; outline:2px solid #ed5742; outline-offset:2px; }
+.is-hit .descent-shot:not(.is-fatal),.is-hit .descent-drone { opacity:.32; }
 
 .descent-active #about { position:relative; }
 .landing-tutorial {

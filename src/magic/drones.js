@@ -33,6 +33,31 @@ export function createDrones(add, reduced) {
       dx: left ? -1 : right ? 1 : 0, dy: left || right ? 0 : top ? -1 : 1 });
   }
 
+  function markHit(shot) {
+    shot.el.classList.add("is-fatal");
+    position(shot.el, shot.x, shot.y);
+    // Draw the last part of the actual flight, including any nearby ricochet.
+    let end = shot, remaining = 68;
+    for (let i = shot.turns.length - 1; i >= 0 && remaining > 0; i--) {
+      const turn = shot.turns[i];
+      const dx = turn.x - end.x, dy = turn.y - end.y;
+      const length = Math.min(remaining, Math.hypot(dx, dy));
+      if (length > 0) {
+        const segment = document.createElement("i");
+        segment.className = "descent-hit-trail";
+        segment.style.left = `calc(50% + ${end.x - shot.x}px)`;
+        segment.style.top = `calc(50% + ${end.y - shot.y}px)`;
+        segment.style.width = length + "px";
+        segment.style.rotate = Math.atan2(dy, dx) + "rad";
+        segment.style.setProperty("--trail-start", remaining / 68);
+        segment.style.setProperty("--trail-end", (remaining - length) / 68);
+        shot.el.append(segment);
+        remaining -= length;
+      }
+      end = turn;
+    }
+  }
+
   function advance(shot, dt, width, height, x, y, protectedPlayer) {
     // Move in screen space so scrolling the portfolio never sweeps a wall through a shot.
     const right = width - SHOT_RADIUS, bottom = height - SHOT_RADIUS;
@@ -44,11 +69,24 @@ export function createDrones(add, reduced) {
       const wallX = shot.dx ? ((shot.dx > 0 ? right : SHOT_RADIUS) - shot.x) / shot.dx : Infinity;
       const wallY = shot.dy ? ((shot.dy > 0 ? bottom : SHOT_RADIUS) - shot.y) / shot.dy : Infinity;
       const step = Math.min(remaining, wallX, wallY);
-      const nearest = clamp((x - shot.x) * shot.dx + (y - shot.y) * shot.dy, 0, step);
-      if (!protectedPlayer && Math.hypot(shot.x + nearest * shot.dx - x, shot.y + nearest * shot.dy - y) < PLAYER_HIT_RADIUS + SHOT_RADIUS) return true;
+      const along = (x - shot.x) * shot.dx + (y - shot.y) * shot.dy;
+      const nearest = clamp(along, 0, step);
+      const radius = PLAYER_HIT_RADIUS + SHOT_RADIUS;
+      if (!protectedPlayer && Math.hypot(shot.x + nearest * shot.dx - x, shot.y + nearest * shot.dy - y) < radius) {
+        const across = (x - shot.x) * shot.dy - (y - shot.y) * shot.dx;
+        const contact = clamp(along - Math.sqrt(Math.max(0, radius ** 2 - across ** 2)), 0, step);
+        shot.x += contact * shot.dx;
+        shot.y += contact * shot.dy;
+        markHit(shot);
+        return true;
+      }
       shot.x += step * shot.dx; shot.y += step * shot.dy;
       if (wallX <= step) { shot.x = shot.dx > 0 ? right : SHOT_RADIUS; shot.dx *= -1; }
       if (wallY <= step) { shot.y = shot.dy > 0 ? bottom : SHOT_RADIUS; shot.dy *= -1; }
+      if (wallX <= step || wallY <= step) {
+        shot.turns.push({ x: shot.x, y: shot.y });
+        if (shot.turns.length > 4) shot.turns.shift();
+      }
       remaining -= step;
     }
     position(shot.el, shot.x, shot.y);
@@ -80,7 +118,7 @@ export function createDrones(add, reduced) {
       if (!d.fired && d.age >= .5 && d.age < 1.05 && visible) {
         const angle = Math.atan2(y - originY, x - originX);
         const shot = { el: add("descent-shot"), x: originX, y: originY,
-          dx: Math.cos(angle), dy: Math.sin(angle), speed: INITIAL_SPEED };
+          turns: [{ x: originX, y: originY }], dx: Math.cos(angle), dy: Math.sin(angle), speed: INITIAL_SPEED };
         shot.el.style.width = SHOT_RADIUS * 2 + "px";
         position(shot.el, shot.x, shot.y);
         shots.push(shot);

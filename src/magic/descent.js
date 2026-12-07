@@ -5,6 +5,7 @@ import { createStars, STAR_GLYPH } from "./stars";
 import { createDrones } from "./drones";
 
 const SIZE = 24, STEP = 1 / 120;
+const HIT_PAUSE_MS = 250;
 const TUTORIAL_HOLD_SECONDS = 3;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const keyMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
@@ -30,6 +31,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   let landingAge = 1, reboundHeight = 0;
   let collected = 0;
   let protection = 0;
+  let resultTimer = null;
   let frameId, prevTime, accumulator = 0;
   const keys = new Map(), controller = new AbortController();
   const options = { signal: controller.signal };
@@ -110,7 +112,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   function release(id) { keys.delete(id); }
   function clearInput() { keys.clear(); buffer = 0; }
   window.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !over) { e.preventDefault(); onExit(); return; }
+    if (e.key === "Escape" && (!over || resultTimer !== null)) { e.preventDefault(); onExit(); return; }
     if (!keyMap[e.code] || over || e.metaKey || e.ctrlKey || e.altKey || (e.code === "Space" && e.target.closest("button"))) return;
     e.preventDefault(); press(e.code, keyMap[e.code]);
   }, options);
@@ -123,7 +125,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   window.addEventListener("resize", invalidate, options);
   root.addEventListener("load", invalidate, { ...options, capture: true });
   document.fonts.addEventListener("loadingdone", invalidate, options);
-  window.addEventListener("wheel", e => {if (!over) e.preventDefault();}, { ...options, passive: false });
+  window.addEventListener("wheel", e => {if (!over || resultTimer !== null) e.preventDefault();}, { ...options, passive: false });
 
   function particles(force) {
     if (reduced) return;
@@ -159,8 +161,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     over = true;
     onTutorial(false);
     arrow?.classList.remove("is-visible");
-    clearInput(); drones.reset();
-    onLose(collected);
+    clearInput();
+    layer.classList.add("is-hit");
   }
   function pickup(star) {
     collected++;
@@ -201,7 +203,6 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
 
   function tick(dt) {
     landingAge += dt;
-    if (over) { springs.tick(dt, ground); return; }
     if (playing) {
       const previousTime = time;
       time += dt;
@@ -266,6 +267,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       stars.collect(x + SIZE / 2, y + SIZE / 2, pickup);
       if (playing && drones.tick(dt, x + SIZE / 2, y + SIZE / 2 - camera, width, innerHeight, protection > 0)) {
         lose();
+        return;
       }
     }
     springs.tick(dt, ground);
@@ -290,7 +292,15 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     const dt = document.hidden ? 0 : Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
     accumulator += dt;
-    while (accumulator >= STEP) { tick(STEP); accumulator -= STEP; }
+    while (accumulator >= STEP && !over) { tick(STEP); accumulator -= STEP; }
+    if (over) {
+      render();
+      resultTimer = window.setTimeout(() => {
+        resultTimer = null;
+        onLose(collected);
+      }, HIT_PAUSE_MS);
+      return;
+    }
     // A little camera slack keeps short hops from shaking the whole page.
     const feet = y + SIZE;
     const target = clamp(clamp(camera, feet - innerHeight * .49, feet - innerHeight * .33),
@@ -336,15 +346,26 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   }
   return { press, release,
     restart() {
+      clearTimeout(resultTimer);
+      cancelAnimationFrame(frameId);
+      resultTimer = prevTime = null;
+      accumulator = 0;
+      layer.classList.remove("is-hit");
       over = playing = false; checkpoint = first; time = 0;
       collected = 0;
       protection = 0;
       springs.reset(); drones.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
       world.querySelectorAll(".descent-pickup").forEach(el => el.remove());
-      clearInput(); spawnOnIntroDivider(); stars.layout(surfaces, width, first, goal, x, y, true); onStars(collected);
+      clearInput(); spawnOnIntroDivider();
+      camera = clamp(y - innerHeight * .44, 0, Math.max(0, height - innerHeight));
+      window.scrollTo({ top: camera, behavior: "instant" });
+      stars.layout(surfaces, width, first, goal, x, y, true); onStars(collected);
+      render();
+      frameId = requestAnimationFrame(frame);
     },
     stop() {
+      clearTimeout(resultTimer);
       cancelLaunch?.();
       cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); panelObserver.disconnect(); springs.stop();
       layer.remove(); root.inert = wasInert;

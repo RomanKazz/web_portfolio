@@ -176,7 +176,7 @@ export function Magic() {
           <span className="descent-brand">rk<span>.</span></span>
           <dl className="descent-scores">
             <div><dt>{t("best")}</dt><dd>{best}</dd></div>
-            <div className="descent-star-count">
+            <div>
               <dt><span className="hud-star descent-star-glyph" aria-hidden="true" /><span className="sr-only">{t("starsCollected")}</span></dt>
               <dd key={stars} className="descent-count" data-picked={stars ? "" : undefined}>{stars}</dd>
             </div>

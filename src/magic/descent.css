@@ -74,15 +74,14 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 }
 .descent-hud:focus { outline:none; }
 .descent-brand { font-size:24px; letter-spacing:-.1em; font-weight:850; }
-.descent-scores,.descent-scores > div { display:flex; align-items:baseline; }
-.descent-scores { gap:14px; margin:0; }
+.descent-scores,.descent-scores > div,.descent-scores dt { display:flex; align-items:center; }
+.descent-scores { gap:14px; margin:0; line-height:1; }
 .descent-scores > div { gap:5px; white-space:nowrap; }
-.descent-scores > .descent-star-count, .descent-star-count dt, .descent-final-score { display:flex; align-items:center; }
-.descent-final-score { gap:6px; }
+.descent-final-score { display:flex; align-items:center; gap:6px; }
 .descent-star-glyph.hud-star { color:var(--primary); font-size:15px; filter:none; }
 .descent-scores dt { color:var(--secondary); font-size:12px; }
 .descent-scores dd { margin:0; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
-.descent-hud button { padding:5px; }
+.descent-hud button { display:grid; place-items:center; padding:5px; }
 .descent-hud form { display:flex; margin:0; }
 .descent-guide {
   position:fixed; z-index:10; translate:-50% -50%; pointer-events:none;

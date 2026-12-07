@@ -77,6 +77,8 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-scores,.descent-scores > div { display:flex; align-items:baseline; }
 .descent-scores { gap:14px; margin:0; }
 .descent-scores > div { gap:5px; white-space:nowrap; }
+.descent-scores > .descent-star-count, .descent-star-count dt, .descent-final-score { display:flex; align-items:center; }
+.descent-final-score { gap:6px; }
 .descent-star-glyph.hud-star { color:var(--primary); font-size:15px; filter:none; }
 .descent-scores dt { color:var(--secondary); font-size:12px; }
 .descent-scores dd { margin:0; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }

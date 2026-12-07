@@ -7,7 +7,7 @@ const PANEL_GAP = Math.ceil(GUIDE_SIZE / 2) + 8;
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 // Intersect the ray from the player to the star with the inset viewport.
-// Slide along its perimeter if the HUD or touch buttons occupy that spot.
+// Curve the viewport edge inward near the HUD and the touch controls.
 function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
   const px = clamp(playerX, EDGE + 1, width - EDGE - 1);
   const py = clamp(playerY, EDGE + 1, height - EDGE - 1);
@@ -17,24 +17,20 @@ function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
   const ty = dy ? ((dy > 0 ? height - EDGE : EDGE) - py) / dy : Infinity;
   const t = Math.min(tx, ty);
   const targetX = px + t * dx, targetY = py + t * dy;
-  let bestX = targetX, bestY = targetY, distance = Infinity;
-  function consider(cx, cy) {
-    if (cx < EDGE || cx > width - EDGE || cy < EDGE || cy > height - EDGE) return;
-    const d = (cx - targetX) ** 2 + (cy - targetY) ** 2;
-    if (d >= distance || panels.some(r => cx > r.left - PANEL_GAP && cx < r.right + PANEL_GAP &&
-      cy > r.top - PANEL_GAP && cy < r.bottom + PANEL_GAP)) return;
-    distance = d; bestX = cx; bestY = cy;
+  let top = EDGE, bottom = height - EDGE;
+  for (const panel of panels) {
+    const gapX = Math.max(panel.left - targetX, targetX - panel.right, 0);
+    // Start bending before the badge reaches the panel, and flatten out underneath it.
+    const t = clamp(1 - (gapX - PANEL_GAP) / GUIDE_SIZE, 0, 1);
+    const bend = t * t * (3 - 2 * t);
+    if (panel.top < height / 2) {
+      top = Math.max(top, EDGE + (panel.bottom + PANEL_GAP - EDGE) * bend);
+    } else {
+      bottom = Math.min(bottom, height - EDGE + (panel.top - PANEL_GAP - (height - EDGE)) * bend);
+    }
   }
-  for (const ey of [EDGE, height - EDGE]) {
-    consider(targetX, ey);
-    for (const r of panels) { consider(r.left - PANEL_GAP, ey); consider(r.right + PANEL_GAP, ey); }
-  }
-  for (const ex of [EDGE, width - EDGE]) {
-    consider(ex, targetY);
-    for (const r of panels) { consider(ex, r.top - PANEL_GAP); consider(ex, r.bottom + PANEL_GAP); }
-  }
-  arrow.style.left = bestX + "px";
-  arrow.style.top = bestY + "px";
+  arrow.style.left = targetX + "px";
+  arrow.style.top = clamp(targetY, top, bottom) + "px";
   arrow.style.setProperty("--pin-turn", (Math.atan2(dy, dx) - Math.PI / 2) + "rad");
 }
 

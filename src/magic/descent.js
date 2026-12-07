@@ -23,7 +23,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     if (animation.effect?.getKeyframes().some(k => k.translate)) animation.finish();
   }
 
-  let surfaces, first, goal, ground, checkpoint, floor, width, height, viewHeight;
+  let surfaces, first, goal, ground, checkpoint, floor, width, height, viewHeight, heroBottom;
   let x, y, vx = 0, vy = 0, camera = previousScroll;
   let time = 0, facing = 1, grace = 0, buffer = 0;
   let squash = 0, squashSpeed = 0, playing = false, over = false, dirty = false;
@@ -53,6 +53,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       restoreText();
       throw Error("Missing start or finish in portfolio");
     }
+    heroBottom = start.closest("section").getBoundingClientRect().bottom + scrollY;
     width = html.clientWidth;
     viewHeight = window.innerHeight;
     height = html.scrollHeight;
@@ -328,7 +329,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     if (dirty) {
       dirty = false; springs.reset(); measure();
       moving = springs.prepareTerrain(surfaces);
-      stars.layout(surfaces, width, first, goal, x, y);
+      stars.layout(surfaces, width, heroBottom, goal, x, y);
     }
     const dt = document.hidden ? 0 : Math.min((now - (prevTime ?? now)) / 1000, .05);
     prevTime = now;
@@ -366,7 +367,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     spawn(checkpoint, checkpoint.x + checkpoint.width * .55);
   }
   spawnOnIntroDivider();
-  stars.layout(surfaces, width, first, goal, x, y, true);
+  stars.layout(surfaces, width, heroBottom, goal, x, y, true);
   onStars(collected);
   function beginPlay() {
     cancelLaunch = null;
@@ -399,7 +400,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
       clearInput(); spawnOnIntroDivider();
       camera = clamp(y - viewHeight * .44, 0, Math.max(0, height - viewHeight));
       window.scrollTo({ top: camera, behavior: "instant" });
-      stars.layout(surfaces, width, first, goal, x, y, true); onStars(collected);
+      stars.layout(surfaces, width, heroBottom, goal, x, y, true); onStars(collected);
       render();
       frameId = requestAnimationFrame(frame);
     },

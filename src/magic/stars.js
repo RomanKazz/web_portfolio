@@ -34,7 +34,7 @@ function placeGuide(arrow, x, y, playerX, playerY, width, height, panels) {
   arrow.style.setProperty("--pin-turn", (Math.atan2(dy, dx) - Math.PI / 2) + "rad");
 }
 
-function findSpots(surfaces, width, first, goal) {
+function findSpots(surfaces, width, heroBottom, goal) {
   const obstacles = surfaces.map(({ bounds, motion }) => ({
     ...bounds, top: bounds.top + Math.min(0, motion?.travelY ?? 0) - 10,
     bottom: bounds.bottom + Math.max(0, motion?.travelY ?? 0) + 15,
@@ -42,7 +42,7 @@ function findSpots(surfaces, width, first, goal) {
   const spots = [];
   for (const surface of surfaces) {
     const secret = surface.node.matches?.(".powerlifting-total strong") === true;
-    if ((surface.motion && !secret) || surface.y < first.y - 10 || surface.y >= goal.y - 16) continue;
+    if ((surface.motion && !secret) || surface.y < heroBottom || surface.y >= goal.y - 16) continue;
     const fractions = surface.width > 100 ? [.18, .5, .82] : [.5];
     for (const fraction of fractions) {
       const x = surface.x + surface.width * fraction;
@@ -51,7 +51,7 @@ function findSpots(surfaces, width, first, goal) {
       // Each candidate is within a normal jump from its supporting ledge.
       for (const lift of [38, 55, 72]) {
         const y = top - lift;
-        if (y < MARGIN || obstacles.some(r => x + MARGIN > r.left && x - MARGIN < r.right &&
+        if (y - MARGIN < heroBottom || obstacles.some(r => x + MARGIN > r.left && x - MARGIN < r.right &&
             y + MARGIN > r.top && y - MARGIN < r.bottom)) continue;
         spots.push({ x, y, surface, fraction, lift, secret });
       }
@@ -92,8 +92,8 @@ export function createStars(world, arrow) {
   }
 
   return {
-    layout(surfaces, width, first, goal, x, y, restart = false) {
-      spots = findSpots(surfaces, width, first, goal);
+    layout(surfaces, width, heroBottom, goal, x, y, restart = false) {
+      spots = findSpots(surfaces, width, heroBottom, goal);
       if (restart) recent.length = 0;
       const same = !restart && active && spots.find(s => s.surface.node === active.surface.node &&
         s.surface.offset === active.surface.offset && s.fraction === active.fraction && s.lift === active.lift);

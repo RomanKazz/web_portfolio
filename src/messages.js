@@ -83,7 +83,6 @@ export const messages = {
   close: ["Закрыть", "Close"],
   gameName: ["Побег из портфолио", "Portfolio escape"],
   loginUnavailable: ["Вход через Яндекс пока не настроен.", "Yandex sign-in hasn’t been configured yet."],
-  loginHint: ["Войди через Яндекс. Затем нажми Magic ещё раз, чтобы прыгать по словам и картинкам портфолио.", "Sign in with Yandex, then press Magic again to jump across the words and pictures in my portfolio."],
   signIn: ["Войти с Яндекс ID", "Sign in with Yandex ID"],
   logOut: ["Выйти из аккаунта", "Sign out"],
   exitGame: ["Закончить игру и вернуться в портфолио", "End game and return to the portfolio"],

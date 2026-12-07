@@ -7,6 +7,8 @@
   border-radius:20px; box-shadow:5px 6px var(--shadow);
 }
 .magic-dialog::backdrop { background:#15110db0; }
+.magic-dialog.magic-sign-in { width:fit-content; max-width:calc(100% - 32px); }
+.magic-sign-in:has(> a:only-child) { padding:6px; background:transparent; border:0; box-shadow:none; }
 .magic-dialog h2 { font-size:clamp(28px,5vw,39px); line-height:1.04; letter-spacing:-.05em; max-width:9em; margin:6px 0 16px; }
 .magic-dialog h2 span,.descent-brand span { color:var(--primary); }
 .magic-dialog p { color:var(--secondary); margin:0 0 22px; line-height:1.6; }

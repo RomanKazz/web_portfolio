@@ -38,14 +38,16 @@ function LandingTutorial({ visible }) {
   </div>, document.getElementById("about"));
 }
 
-function Dialog({ children, close, onKeyDown }) {
+function Dialog({ children, close, onKeyDown, signInLabel }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  return <dialog className="magic-dialog" ref={ref} aria-labelledby="magic-title" onKeyDown={onKeyDown}
+  return <dialog className={signInLabel ? "magic-dialog magic-sign-in" : "magic-dialog"} ref={ref}
+    aria-label={signInLabel} aria-labelledby={signInLabel ? undefined : "magic-title"} onKeyDown={onKeyDown}
+    onClick={e => { if (signInLabel && e.target === e.currentTarget) close(); }}
     onCancel={e => { e.preventDefault(); close(); }}>
     {children}
   </dialog>;
@@ -161,12 +163,10 @@ export function Magic() {
     </button>
     {notice && !dialog && <small className="magic-notice" role="status">{t(notice)}</small>}
     {createPortal(<>
-      {dialog && <Dialog close={exit}>
-        <button className="magic-close" aria-label={t("close")} onClick={exit}><X size={20}/></button>
-        <h2 id="magic-title">{t("gameName")}<span>.</span></h2>
-        <p>{t(notice) || (session.configured === false ? t("loginUnavailable") :
-          t("loginHint"))}</p>
+      {dialog && <Dialog close={exit} signInLabel={t("signIn")}>
+        {(notice || session.configured === false) && <p role="status">{notice ? t(notice) : t("loginUnavailable")}</p>}
         {session.configured !== false && <a className="magic-primary" href={loginUrl}>{t("signIn")} <ArrowUpRight size={16}/></a>}
+        {session.configured === false && <button className="magic-primary" onClick={exit}>{t("close")}</button>}
       </Dialog>}
       {course && <>
         <LandingTutorial visible={tutorial} />

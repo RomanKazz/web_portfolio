@@ -1,4 +1,4 @@
-const INITIAL_SPEED = 420, TOP_SPEED = 1160, SHOT_RADIUS = 8.25;
+const INITIAL_SPEED = 294, TOP_SPEED = 812, SHOT_RADIUS = 8.25;
 const SPEED_RAMP_SECONDS = 40;
 const PLAYER_HIT_RADIUS = 7.5;
 const edges = ["right", "bottom", "left", "top"];

@@ -38,12 +38,20 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
   const held = action => [...keys.values()].includes(action);
   const topAt = (s, center) => s.y + clamp(center - s.x, 0, s.width) * s.slope;
   const under = s => x + SIZE - 3 > s.x && x + 3 < s.x + s.width;
+  const originalText = new Map();
+  function restoreText() {
+    for (const [run, node] of originalText) run.replaceWith(node);
+    originalText.clear();
+  }
   function measure() {
     const oldWidth = width, oldHeight = height;
-    surfaces = measurePlatforms(root);
+    surfaces = measurePlatforms(root, originalText);
     first = surfaces.find(s => start.contains(s.node));
     goal = surfaces.find(s => s.node === finish);
-    if (!first || !goal) throw Error("Missing start or finish in portfolio");
+    if (!first || !goal) {
+      restoreText();
+      throw Error("Missing start or finish in portfolio");
+    }
     width = html.clientWidth;
     height = html.scrollHeight;
     floor = { x: 0, y: height, width, slope: 0 };
@@ -79,7 +87,7 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     return el;
   }
   const player = add("descent-dot");
-  const springs = createSprings(world, reduced);
+  const springs = createSprings(reduced);
   const drones = createDrones(className => add(className, sky), reduced);
   let moving = springs.prepareTerrain(surfaces);
   const stars = createStars(world, arrow);
@@ -367,7 +375,8 @@ export function startDescent(course, { onStars, onLose, onExit, arrow, trigger, 
     stop() {
       clearTimeout(resultTimer);
       cancelLaunch?.();
-      cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); panelObserver.disconnect(); springs.stop();
+      cancelAnimationFrame(frameId); controller.abort(); observer.disconnect(); panelObserver.disconnect(); springs.reset();
+      restoreText();
       layer.remove(); root.inert = wasInert;
       html.classList.remove("descent-active", "descent-launched");
       window.scrollTo({ top: previousScroll, behavior: "instant" });

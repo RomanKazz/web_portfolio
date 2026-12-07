@@ -1,55 +1,29 @@
-// Animate the struck word in the overlay. Its original range still determines
-// wrapping and collision geometry, even in a paragraph with inline formatting.
-function liftWord(surface, world, hiddenInk) {
-  const { node, offset } = surface;
-  const word = node.data.slice(offset).match(/^\S+/u)[0];
-  const range = document.createRange();
-  range.setStart(node, offset);
-  range.setEnd(node, offset + word.length);
-  const rects = range.getClientRects();
-  if (rects.length !== 1) return null;
-
-  const rect = rects[0], style = getComputedStyle(node.parentElement);
-  const copy = document.createElement("span");
-  copy.className = "descent-word";
-  copy.textContent = word;
-  for (const prop of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch",
-    "fontKerning", "letterSpacing", "textTransform"]) copy.style[prop] = style[prop];
-  copy.style.setProperty("--word-ink", style.color);
-  copy.style.lineHeight = rect.height + "px";
-  world.append(copy);
-  const ink = document.createRange();
-  ink.selectNodeContents(copy);
-  const origin = world.getBoundingClientRect(), glyphs = ink.getBoundingClientRect();
-  copy.style.left = rect.left + scrollX - (glyphs.left - origin.left) + "px";
-  copy.style.top = rect.top + scrollY - (glyphs.top - origin.top) + "px";
-  hiddenInk.add(range);
-  return { element: copy, restore() { hiddenInk.delete(range); copy.remove(); } };
-}
-
-export function createSprings(world, reduced) {
+export function createSprings(reduced) {
   const active = new Map();
-  const hiddenInk = window.Highlight && CSS.highlights ? new Highlight() : null;
-  if (hiddenInk) CSS.highlights.set("descent-ink", hiddenInk);
 
   function engage(surface) {
     if (!surface?.node || surface.divider) return;
     let spring = active.get(surface);
     if (!spring) {
-      const el = surface.node;
-      const isText = el.nodeType === Node.TEXT_NODE;
-      const visual = isText ? hiddenInk && liftWord(surface, world, hiddenInk) : { element: el };
-      if (!visual) return;
-      const original = visual.element.style.translate;
-      spring = { ...visual, original, depth: 0, speed: 0 };
+      const isText = surface.node.nodeType === Node.TEXT_NODE;
+      const element = isText ? surface.node.parentElement : surface.node;
+      if (isText) {
+        element.style.setProperty("--word-ink", getComputedStyle(element).color);
+        element.classList.add("descent-word");
+      }
+      const property = isText ? "top" : "translate";
+      spring = { element, isText, property, original: element.style[property], depth: 0, speed: 0 };
       active.set(surface, spring);
     }
     return spring;
   }
 
   function clear(surface, spring) {
-    if (spring.restore) spring.restore();
-    else spring.element.style.translate = spring.original;
+    spring.element.style[spring.property] = spring.original;
+    if (spring.isText) {
+      spring.element.classList.remove("descent-word", "is-loaded");
+      spring.element.style.removeProperty("--word-ink");
+    }
     active.delete(surface);
   }
 
@@ -87,7 +61,7 @@ export function createSprings(world, reduced) {
       engage(support);
       for (const [surface, s] of active) {
         const loaded = surface === support;
-        if (surface.node.nodeType === Node.TEXT_NODE) s.element.classList.toggle("is-loaded", loaded);
+        if (s.isText) s.element.classList.toggle("is-loaded", loaded);
         const target = loaded ? 4 : 0;
         if (reduced) {
           if (loaded) s.depth = target;
@@ -107,13 +81,10 @@ export function createSprings(world, reduced) {
       for (const [surface, s] of active) {
         const m = surface.motion;
         const dy = m ? surface.y - m.baseY : 0;
-        s.element.style.translate = `0 ${(dy + s.depth).toFixed(2)}px`;
+        const offset = (dy + s.depth).toFixed(2) + "px";
+        s.element.style[s.property] = s.isText ? offset : "0 " + offset;
       }
     },
     reset() { for (const [surface, s] of active) clear(surface, s); },
-    stop() {
-      this.reset();
-      if (hiddenInk) CSS.highlights.delete("descent-ink");
-    }
   };
 }

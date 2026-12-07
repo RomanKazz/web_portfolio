@@ -33,9 +33,8 @@ html.descent-active { scroll-behavior:auto!important; overflow-anchor:none; over
 .descent-sky { position:absolute; inset:0; isolation:isolate; }
 .descent-active .nullwise-video { transition:none; }
 .descent-world,.descent-dot,.descent-dust { position:absolute; top:0; left:0; }
-::highlight(descent-ink) { color:transparent; text-shadow:none; }
 .descent-word {
-  position:absolute; white-space:pre; pointer-events:none; color:var(--word-ink);
+  position:relative; pointer-events:none;
   transition:color 180ms ease-out;
 }
 .descent-word.is-loaded {

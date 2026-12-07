@@ -1,9 +1,9 @@
-// Read the painted page in document coordinates. Text ranges preserve wrapping
-// and inline markup without inserting spans or changing browser layout.
+// Measure inline text ranges in document coordinates so wrapped lines stay playable.
 const solid = "a, button, img, .portrait, .nullwise-video, .project-chips li, .powerlifting-total strong";
 const excluded = '[data-launch-dot], [hidden], [aria-hidden="true"], .sr-only, script, style, svg';
 
-export function measurePlatforms(root) {
+// Keep each original text node for React and put it back when the game exits.
+export function measurePlatforms(root, originalText) {
   const surfaces = [];
   const range = document.createRange();
   const context = document.createElement("canvas").getContext("2d");
@@ -15,17 +15,28 @@ export function measurePlatforms(root) {
   function visit(node) {
     if (node.nodeType === Node.TEXT_NODE) {
       if (!node.textContent.trim()) return;
+      if (!node.parentElement.matches("rk-word")) {
+        const run = document.createElement("rk-text");
+        for (const token of node.data.match(/\s+|\S+/gu)) {
+          if (!token.trim()) { run.append(token); continue; }
+          const word = document.createElement("rk-word");
+          word.textContent = token;
+          run.append(word);
+        }
+        originalText.set(run, node);
+        node.replaceWith(run);
+        visit(run);
+        return;
+      }
       const style = getComputedStyle(node.parentElement);
       context.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(" ");
-      for (const match of node.data.matchAll(/\S+/gu)) {
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        const ink = context.measureText(match[0]);
-        for (const rect of range.getClientRects()) {
-          if (!rect.width || !rect.height) continue;
-          const inset = Math.max(0, (ink.fontBoundingBoxAscent ?? ink.actualBoundingBoxAscent) - ink.actualBoundingBoxAscent);
-          surfaces.push({ node, bounds: bounds(rect), offset: match.index, x: rect.left + offsetX, y: rect.top + offsetY + inset, width: rect.width, slope: 0 });
-        }
+      range.selectNodeContents(node);
+      const ink = context.measureText(node.data);
+      const inset = Math.max(0, (ink.fontBoundingBoxAscent ?? ink.actualBoundingBoxAscent) - ink.actualBoundingBoxAscent);
+      for (const rect of range.getClientRects()) {
+        if (!rect.width || !rect.height) continue;
+        surfaces.push({ node, bounds: bounds(rect), x: rect.left + offsetX,
+          y: rect.top + offsetY + inset, width: rect.width, slope: 0 });
       }
       return;
     }
